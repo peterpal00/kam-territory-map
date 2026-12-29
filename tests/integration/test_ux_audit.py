@@ -77,6 +77,25 @@ def image_contrast(img: QImage) -> float:
     return ratio(bg, fg)
 
 
+def row_contrasts(view) -> list[tuple[str, float]]:
+    """Contrast of every row of a drop-down list, each measured on its own pixels.
+
+    One badly coloured row (grey text on dark grey) must fail even if the selected row is
+    perfectly readable, so the rows are checked one by one.
+    """
+    img = view.grab().toImage()
+    model = view.model()
+    dpr = img.devicePixelRatio() or 1
+    out = []
+    for r in range(model.rowCount()):
+        rect = view.visualRect(model.index(r, 0))
+        if rect.height() <= 0:
+            continue
+        crop = img.copy(int(rect.x() * dpr), int(rect.y() * dpr), int(rect.width() * dpr), int(rect.height() * dpr))
+        out.append((model.index(r, 0).data(), image_contrast(crop)))
+    return out
+
+
 def text_widgets(root: QWidget):
     for w in [root, *root.findChildren(QWidget)]:
         if not w.isVisibleTo(root.window()) and w is not root:
@@ -239,11 +258,11 @@ def test_everything_is_readable(qtbot, geo, example_file, system):
 def test_every_dropdown_list_is_readable(qtbot, geo, example_file, system):
     win = make_window(qtbot, geo, "hu", example_file)
     problems, seen = [], 0
-    for box, view in combo_popups(win):
+    for _box, view in combo_popups(win):
         seen += 1
-        c = image_contrast(view.grab().toImage())
-        if c < MIN_CONTRAST:
-            problems.append(f"{box.currentText()!r}: contrast {c:.1f}")
+        for text, c in row_contrasts(view):
+            if c < MIN_CONTRAST:
+                problems.append(f"{text!r}: contrast {c:.1f}")
     assert seen >= 10, "the test did not find the drop-downs"
     assert problems == [], f"{system} system: " + "; ".join(problems[:10])
 

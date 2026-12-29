@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from importlib import resources
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QPushButton,
     QStackedWidget,
@@ -48,9 +51,17 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(28, 20, 28, 20)
         lay.setSpacing(14)
         head = QHBoxLayout()
-        head.addWidget(label("🗺️  " + tr("app.name", lang), "h1"))
+        logo = QLabel()
+        icon_path = resources.files("kam_map").joinpath("data/icon.png")
+        logo.setPixmap(QPixmap(str(icon_path)).scaled(34, 34, Qt.AspectRatioMode.KeepAspectRatio,
+                                                      Qt.TransformationMode.SmoothTransformation))
+        head.addWidget(logo)
+        title = label(tr("app.name", lang), "h1")
+        title.setMinimumWidth(title.sizeHint().width())
+        head.addWidget(title)
         self.version_label = label(tr("app.version", lang, version=version_label(lang)), "muted")
         self.version_label.setStyleSheet("font-size:12px; margin-left:10px; margin-top:8px;")
+        self.version_label.setMinimumWidth(self.version_label.sizeHint().width())
         head.addWidget(self.version_label)
         head.addStretch()
         self.lang_box = QComboBox()
