@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]  # Apple Silicon runners are often short; the packaged Apple Silicon app is still tested in package.yml
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
