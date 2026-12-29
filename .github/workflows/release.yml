@@ -31,15 +31,15 @@ jobs:
           - os: windows-latest
             label: Windows
             file: KAM-Territory-Map-Windows.exe
-          - os: macos-14
+          - os: macos-15
             label: macOS Apple Silicon
             file: KAM-Territory-Map-macOS-AppleSilicon.zip
           - os: macos-15-intel
             label: macOS Intel
             file: KAM-Territory-Map-macOS-Intel.zip
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
       - name: Build
@@ -58,7 +58,7 @@ jobs:
           "dist/KAM Territory Map.app/Contents/MacOS/KAM Territory Map" --self-test "$RUNNER_TEMP/selftest"
           ls -la "$RUNNER_TEMP/selftest"
           codesign --verify --deep "dist/KAM Territory Map.app" && echo "ad-hoc signature ok"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.file }}
           path: dist/${{ matrix.file }}
@@ -71,8 +71,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true

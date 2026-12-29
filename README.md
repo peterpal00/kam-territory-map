@@ -303,7 +303,7 @@ make geodata       # rebuild src/kam_map/data/geo.json from OpenStreetMap + KSH 
 
 **CI:** `.github/workflows/ci.yml` runs lint, unit and integration tests on Linux, Windows and macOS for
 every push and pull request. `.github/workflows/release.yml` runs on every merge to `main`: tests,
-then builds on `windows-latest`, `macos-14` (Apple Silicon) and `macos-15-intel`, runs each packaged
+then builds on `windows-latest`, `macos-15` (Apple Silicon) and `macos-15-intel`, runs each packaged
 program with `--self-test`, and publishes a new GitHub release. The README links use
 `releases/latest/download/…`, so they always point to the newest build.
 
