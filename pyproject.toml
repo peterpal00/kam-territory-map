@@ -1,0 +1,58 @@
+[project]
+name = "kam-territory-map"
+version = "1.0.0"
+description = "Turn an Excel list of regions and KAMs into colourful territory maps of Budapest and Hungary."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "matplotlib>=3.9",
+    "numpy>=2.0",
+    "openpyxl>=3.1",
+    "pandas>=2.2",
+    "platformdirs>=4.2",
+    "pyside6>=6.8",
+    "python-calamine>=0.3",
+]
+
+[project.scripts]
+kam-territory-map = "kam_map.__main__:main"
+
+[dependency-groups]
+dev = [
+    "odfpy>=1.4.1",
+    "pillow>=10",
+    "pytest>=8.3",
+    "pytest-qt>=4.4",
+    "ruff>=0.8",
+    "xlwt>=1.3",
+]
+geo = [
+    "shapely>=2.0",
+    "xlrd>=2.0.1",
+]
+build = [
+    "pillow>=10",
+    "pyinstaller>=6.11",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kam_map"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+markers = [
+    "integration: end-to-end tests that read files, render maps and drive the GUI",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

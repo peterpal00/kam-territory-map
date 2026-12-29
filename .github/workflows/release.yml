@@ -1,0 +1,89 @@
+name: Build and publish
+
+# Every merge to main: run all tests, build the Windows and macOS programs,
+# check that each one starts, and publish them as the newest GitHub release.
+# The README links to .../releases/latest/download/<file>, so the links never change.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: tests
+    name: Build (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows
+            file: KAM-Territory-Map-Windows.exe
+          - os: macos-14
+            label: macOS Apple Silicon
+            file: KAM-Territory-Map-macOS-AppleSilicon.zip
+          - os: macos-15-intel
+            label: macOS Intel
+            file: KAM-Territory-Map-macOS-Intel.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Build
+        shell: bash
+        run: make build
+      - name: Self-test the packaged program (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/${{ matrix.file }}" -ArgumentList "--self-test","$env:RUNNER_TEMP/selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "self-test failed: $($p.ExitCode)" }
+          Get-ChildItem "$env:RUNNER_TEMP/selftest"
+      - name: Self-test the packaged program (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          "dist/KAM Territory Map.app/Contents/MacOS/KAM Territory Map" --self-test "$RUNNER_TEMP/selftest"
+          ls -la "$RUNNER_TEMP/selftest"
+          codesign --verify --deep "dist/KAM Territory Map.app" && echo "ad-hoc signature ok"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          tag="v${version}-build.${{ github.run_number }}"
+          ls -la artifacts
+          gh release create "$tag" artifacts/* \
+            --title "KAM Territory Map ${version} (build ${{ github.run_number }})" \
+            --notes "Download the file for your computer. Installation guide: https://github.com/${{ github.repository }}#installation" \
+            --target "${{ github.sha }}" --latest
