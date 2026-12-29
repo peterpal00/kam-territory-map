@@ -9,7 +9,7 @@ pytestmark = pytest.mark.integration
 
 
 def test_e2e_mode_from_source(tmp_path, example_file, qapp):
-    assert main(["kam", "--e2e", str(example_file), str(tmp_path)]) == 0, (tmp_path / "e2e.log").read_text()
+    assert main(["kam", "--e2e", str(example_file), str(tmp_path)]) == 0, (tmp_path / "e2e.log").read_text(encoding="utf-8")
     assert check(tmp_path) == []
 
 
@@ -21,7 +21,7 @@ def test_verify_catches_a_wrong_colour(tmp_path, example_file, qapp):
     img = Image.open(probe).convert("RGB")
     import json
 
-    p = json.loads((tmp_path / "manifest.json").read_text())["maps"]["budapest"]["probes"][0]
+    p = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))["maps"]["budapest"]["probes"][0]
     for dx in range(-3, 4):
         for dy in range(-3, 4):
             img.putpixel((p["x"] + dx, p["y"] + dy), (1, 2, 3))
