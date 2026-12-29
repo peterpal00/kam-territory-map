@@ -14,6 +14,7 @@ Checks, independently of the app's own code:
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -44,6 +45,12 @@ def check(folder: Path) -> list[str]:
         got = res[key if key != "issues" else "issues"]
         if got != want:
             errors.append(f"{key}: expected {want!r}, got {got!r}")
+
+    want_version = os.environ.get("KAM_EXPECTED_VERSION")  # set by the release workflow
+    if want_version and manifest.get("version_label") != want_version:
+        errors.append(f"the program says it is {manifest.get('version_label')!r}, expected {want_version!r}")
+    if manifest.get("version_label", "") not in manifest.get("window_title", ""):
+        errors.append("the window title does not show the version")
 
     colors = manifest["kam_colors"]
     if len(set(colors.values())) != len(colors):

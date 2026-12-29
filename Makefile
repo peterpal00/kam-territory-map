@@ -8,7 +8,8 @@
 #   make build         build the program for THIS computer into dist/
 #                      (Windows: dist/KAM-Territory-Map-Windows.exe,
 #                       macOS:   dist/KAM-Territory-Map-macOS-<arch>.zip)
-#   make screenshots   refresh the README pictures
+#   make screenshots   refresh the README screenshots (app in English and Hungarian, finished maps)
+#   make docs-images   everything in docs/images: screenshots, installation drawings, app icon
 #   make geodata       rebuild the bundled map data from OpenStreetMap + KSH
 
 UV ?= uv
@@ -31,7 +32,7 @@ else
   endif
 endif
 
-.PHONY: install run test lint build screenshots geodata example icon clean
+.PHONY: install run test lint build screenshots docs-images install-pictures geodata example icon clean
 
 install:
 	$(UV) sync --all-groups
@@ -54,6 +55,13 @@ icon:
 screenshots:
 	QT_QPA_PLATFORM=offscreen $(UV) run python tools/make_screenshots.py en
 	QT_QPA_PLATFORM=offscreen $(UV) run python tools/make_screenshots.py hu
+
+install-pictures:
+	$(UV) run python tools/make_install_pictures.py
+
+# The finished maps in docs/images (en_result_*.png) are also the reference pictures of the
+# end-to-end test, so run this whenever the look of the maps changes on purpose.
+docs-images: icon install-pictures screenshots
 
 geodata:
 	$(UV) run --group geo python tools/build_geodata.py

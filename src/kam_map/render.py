@@ -64,6 +64,7 @@ class MapSpec:
     style: MapStyle
     language: str = "hu"
     changed: set[str] = field(default_factory=set)  # preview: areas changed by hand
+    filled: set[str] = field(default_factory=set)  # preview: not in the file, filled from a neighbour
     selected: str | None = None  # preview: area under the edit popup
 
 
@@ -269,6 +270,13 @@ def render(spec: MapSpec, geo: GeoData) -> RenderedMap:
     _legend(fig, spec.legend, legend_rect, greys, lang, legend_artists)
 
     # Preview-only highlights
+    for area_id in spec.filled - spec.changed:
+        p = patches.get(area_id)
+        if p is not None:
+            hl = PathPatch(p.get_path(), facecolor="none", edgecolor="#1B1F24", linewidth=1.3,
+                           linestyle=(0, (1, 1.6)), zorder=7)
+            p.axes.add_patch(hl)
+            preview_only.append(hl)
     for area_id in spec.changed | ({spec.selected} if spec.selected else set()):
         for key in (area_id, area_id + "#inset"):
             p = patches.get(key)

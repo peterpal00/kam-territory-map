@@ -100,4 +100,4 @@ def test_every_text_has_both_languages():
     assert used - set(i18n.TEXTS) == set()
     for key, (en, hu) in i18n.TEXTS.items():
         assert en and hu, key
-        assert re.findall(r"{\w+}", en) == re.findall(r"{\w+}", hu), key
+        assert set(re.findall(r"{\w+}", en)) == set(re.findall(r"{\w+}", hu)), key

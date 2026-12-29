@@ -49,7 +49,8 @@ Click the  Apple menu in the top left corner of the screen, then **About This Ma
 </details>
 
 > **Updates:** the buttons above always give you the newest version. To update, download again and
-> replace the old file. Your settings are kept.
+> replace the old file. Your settings are kept. The version you have is shown next to the app's name
+> and under **Help**.
 
 ---
 
@@ -136,10 +137,20 @@ If somebody renamed a column, simply pick the right one from the list. The app r
   In the **What to do** column you can choose the right area, give the row to a KAM, or skip it.
   For names that look like a typo, the app offers the closest match (*Use: Szegedi*), and
   **Use all suggestions** accepts all of them at once. Your choices are remembered next time.
-* **Grey box:** areas of the map that are **not in your file**. They stay grey on the map.
-  On the **Areas without a KAM** tab you can give such an area the same KAM as a neighbour:
+* **Not in your file / outdated list:** many data sources still use an older list of small regions,
+  from before the 2004 and 2007 changes. Then some official areas (for example *Gyulai* or *Érdi*) have no
+  row, and the app tells you that your list looks outdated. You choose how the missing areas look:
+  * **Official areas: missing ones stay grey** (the default), or
+  * **Fill them from their neighbour:** each one gets the KAM of the neighbouring region it shares the
+    longest border with, in the same county. If its neighbours belong to different KAMs it is marked with ⚠️.
+    On the map these areas get a dotted outline (only on the screen, not on the saved picture).
 
-<img src="docs/images/en_3_grey_areas.png" width="820" alt="Areas without a KAM">
+  You can also pick a neighbour for single areas on the **Not in your file** tab. Even better:
+  click **Save an updated list (Excel)**. You get your list with the official names and all missing
+  areas added with a suggested KAM, marked in yellow. Check it, and use that file from now on.
+  Your choices are remembered.
+
+<img src="docs/images/en_3_grey_areas.png" width="820" alt="Areas that are not in the file">
 
 When you are happy, click **Make the maps**.
 
@@ -240,8 +251,8 @@ the [Windows installation steps](#windows). On a company computer, ask the IT de
 <details>
 <summary><b>An area is grey although it should have a KAM</b></summary>
 
-Grey means no row in your file matched that area. Look at the **Areas without a KAM** tab in step 2: you can
-give it the KAM of a neighbouring area, and the app remembers it. You can also click it on the map.
+Grey means no row in your file matched that area and none of its neighbours is in the file either, or you chose
+*Leave grey*. Look at the **Not in your file** tab in step 2, or simply click the area on the map.
 </details>
 
 <details>
@@ -286,6 +297,8 @@ and area borders always line up.
 <details>
 <summary>Build, test and release</summary>
 
+How to develop this project (rules, workflow, tests, releases): see [AGENTS.md](AGENTS.md).
+
 Requirements: [uv](https://docs.astral.sh/uv/) and `make`.
 
 ```bash
@@ -295,6 +308,7 @@ make test          # unit + integration tests (pytest, pytest-qt; set QT_QPA_PLA
 make lint          # ruff
 make build         # build the program for THIS operating system into dist/ (PyInstaller)
 make screenshots   # regenerate the README screenshots from the real app
+make docs-images   # all pictures in docs/images (screenshots, installation drawings, icon)
 make geodata       # rebuild src/kam_map/data/geo.json from OpenStreetMap + KSH (needs network)
 ```
 

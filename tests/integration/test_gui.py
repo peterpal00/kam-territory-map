@@ -120,3 +120,52 @@ def test_toggle_options_are_saved(win, example_file):
     win.go(2)
     win.map_page._toggle("show_water", False)
     assert settings.load().budapest.show_water is False
+
+
+def test_hovering_an_area_explains_it(win, example_file):
+    win.open_file(str(example_file))
+    win.go(2)
+    mp = win.map_page
+    text = mp.hover_text("bp:11")
+    assert "XI. kerület" in text and win.state.assignment()["bp:11"] in text and "click" in text
+    gyulai = next(a for a in win.state.grey_areas() if a.name == "Gyulai")
+    assert "No KAM" in mp.hover_text(gyulai.id)  # official mode: grey
+    win.state.set_fill_mode("neighbour")
+    assert "not in the file" in mp.hover_text(gyulai.id)
+
+
+def test_step_chips_navigate_only_where_possible(win, example_file):
+    chips = win.stepper.labels
+    assert not chips[1].isEnabled() and not chips[2].isEnabled()  # nothing loaded yet
+    win.open_file(str(example_file))
+    assert chips[0].isEnabled() and not chips[1].isEnabled() and chips[2].isEnabled()
+    chips[2].click()
+    assert win.stack.currentIndex() == 2
+    chips[0].click()
+    assert win.stack.currentIndex() == 0
+    win.go(2)  # going forward through go() still works
+    assert win.stack.currentIndex() == 2
+
+
+def test_outdated_list_choices_and_updated_list(win, tmp_path, example_file, monkeypatch):
+    win.open_file(str(example_file))
+    page = win.check_page
+    assert not page.list_box.isHidden() and "outdated" in page.list_title.text()
+    assert page.mode_official.isChecked()
+    grey = [a for a in win.state.national_areas() if a.id not in win.state.assignment()]
+    assert len(grey) == 6
+    page.mode_neighbour.setChecked(True)
+    assert win.state.settings.fill_mode == "neighbour"
+    assert all(a.id in win.state.assignment() for a in win.state.national_areas())
+    assert settings.load().fill_mode == "neighbour"  # remembered
+    page.mode_official.setChecked(True)
+
+    target = tmp_path / "updated.xlsx"
+    monkeypatch.setattr("kam_map.ui.pages.QFileDialog.getSaveFileName", lambda *a, **k: (str(target), ""))
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: 0)
+    monkeypatch.setattr(QMessageBox, "clickedButton", lambda self: self.buttons()[0])  # "Open it now"
+    page._save_updated_list()
+    assert target.exists()
+    assert win.state.book.path == target  # the updated list is now open
+    assert win.state.grey_areas() == []
+    assert page.list_box.isHidden()

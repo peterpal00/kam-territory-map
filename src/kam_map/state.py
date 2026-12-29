@@ -33,6 +33,7 @@ PALETTE = [
 ]
 
 GREY = None  # override value meaning "no KAM"
+LEAVE_GREY = ""  # area link value meaning "do not fill this area from a neighbour"
 
 
 @dataclass
@@ -139,10 +140,15 @@ class AppState:
                 self.settings.aliases.pop(key, None)
 
     def link_area(self, grey_area: str, follow: str | None) -> None:
-        if follow:
-            self.settings.area_links[grey_area] = follow
-        else:
+        """What an area that is not in the file shows.
+
+        ``follow`` = an area id: same KAM as that area. ``LEAVE_GREY``: stays grey.
+        ``None``: back to the automatic choice (see :meth:`fill_suggestion`).
+        """
+        if follow is None:
             self.settings.area_links.pop(grey_area, None)
+        else:
+            self.settings.area_links[grey_area] = follow
 
     # ------------------------------------------------------------------ areas and assignments
     def national_areas(self) -> list[Area]:
@@ -153,15 +159,108 @@ class AppState:
             return list(self.geo.districts)
         return self.national_areas() + list(self.geo.districts_coarse)
 
+    def file_assignment(self) -> dict[str, str]:
+        """Only what the file says (after the check page decisions)."""
+        return apply_decisions(self.result) if self.result else {}
+
     def base_assignment(self) -> dict[str, str]:
-        """What the file says, after the check page decisions and area links."""
-        if not self.result:
-            return {}
-        out = apply_decisions(self.result)
-        for grey, follow in self.settings.area_links.items():
-            if grey not in out and follow in out:
-                out[grey] = out[follow]
+        """What the file says, plus the areas that are not in the file filled from a neighbour."""
+        file = self.file_assignment()
+        out = dict(file)
+        if not out:
+            return out
+        for area in self.grey_areas():
+            # only areas that ARE in the file are copied, so the result never depends on the order
+            follow = self.fill_target(area, file)
+            if follow and follow.id in file:
+                out[area.id] = file[follow.id]
         return out
+
+    def fill_target(self, area: Area, file_assignment: dict[str, str] | None = None) -> Area | None:
+        """The area whose KAM a not-in-file area shows (user choice first, else automatic)."""
+        assigned = self.file_assignment() if file_assignment is None else file_assignment
+        link = self.settings.area_links.get(area.id)
+        if link == LEAVE_GREY:
+            return None
+        if link and link in assigned:
+            return self.geo.area(link)
+        if self.settings.fill_mode != "neighbour":
+            return None  # official boundaries: an area that is not in the file stays grey
+        suggestion = self.fill_suggestion(area, assigned)
+        return suggestion[0] if suggestion else None
+
+    def fill_suggestion(self, area: Area, file_assignment: dict[str, str] | None = None):
+        """Automatic choice for an area that is not in the file: (neighbour, kam, unsure) or None.
+
+        Newer divisions split old regions, so an area missing from the file almost always belongs to
+        the region it was split from, which is a neighbour in the same county. The neighbour with the
+        longest shared border is used. ``unsure`` is True when neighbours in the county have different
+        KAMs: then the user should check it.
+        """
+        assigned = self.file_assignment() if file_assignment is None else file_assignment
+        cands = [self.geo.area(n) for n in area.neighbours if n in assigned]  # longest border first
+        same_county = [c for c in cands if c.county == area.county]
+        pool = same_county or cands
+        if not pool:
+            return None
+        kams = {assigned[c.id] for c in pool}
+        return pool[0], assigned[pool[0].id], len(kams) > 1
+
+    def unsure_fills(self) -> list[Area]:
+        if self.settings.fill_mode != "neighbour":
+            return []
+        assigned = self.file_assignment()
+        out = []
+        for a in self.grey_areas():
+            if a.id in self.settings.area_links:
+                continue  # the user decided
+            sug = self.fill_suggestion(a, assigned)
+            if sug and sug[2]:
+                out.append(a)
+        return out
+
+    def set_fill_mode(self, mode: str) -> None:
+        self.settings.fill_mode = mode
+
+    def list_status(self) -> dict:
+        """How complete the file's list is compared with the official list of the chosen division.
+
+        ``outdated`` is True when a clear majority of the official areas is in the file but several are
+        missing: the typical sign of a list from before the 2004/2007 reforms (or before a future one).
+        """
+        total = len(self.national_areas())
+        missing = len(self.grey_areas())
+        in_file = total - missing
+        outdated = bool(self.result) and missing >= 5 and in_file >= 0.6 * total
+        return {"total": total, "in_file": in_file, "missing": missing, "outdated": outdated,
+                "scheme": self.scheme}
+
+    def updated_list(self) -> list[dict]:
+        """The file's list brought up to the official one, for 'Save an updated list'.
+
+        Every row of the file keeps its KAM; names become the official names; every official area that
+        is missing is added with the KAM of its neighbour and a note to check it. Opening the saved file
+        again gives a complete map with no grey areas and nothing to fix.
+        """
+        assigned = self.file_assignment()
+        out = []
+        for a in sorted(self.national_areas(), key=lambda a: (a.county, a.name)):
+            if a.id in assigned:
+                out.append({"area": a, "kam": assigned[a.id], "added": False})
+            else:
+                target = self.fill_target(a, assigned)
+                sug = self.fill_suggestion(a, assigned)
+                kam = assigned[target.id] if target else (sug[1] if sug else "")
+                out.append({"area": a, "kam": kam, "added": True})
+        for d in self.geo.districts:  # Budapest districts only as far as the file has them
+            if d.id in assigned:
+                out.append({"area": d, "kam": assigned[d.id], "added": False})
+        return out
+
+    def filled_areas(self) -> set[str]:
+        """Areas that show a KAM although the file has no row for them."""
+        base = self.base_assignment()
+        return {a.id for a in self.grey_areas() if a.id in base}
 
     def assignment(self) -> dict[str, str]:
         out = self.base_assignment()
@@ -173,15 +272,17 @@ class AppState:
         return out
 
     def grey_areas(self) -> list[Area]:
-        """National areas that no row in the file covers (before manual edits)."""
+        """National areas that no row in the file covers (before filling and manual edits)."""
         if not self.result:
             return []
-        assigned = apply_decisions(self.result)
+        assigned = self.file_assignment()
         return [a for a in self.national_areas() if a.id not in assigned]
 
     def link_choices(self, area: Area) -> list[Area]:
-        assigned = apply_decisions(self.result) if self.result else {}
-        return [self.geo.area(n) for n in area.neighbours if n in assigned]
+        """Neighbours that are in the file, same county first, longest shared border first."""
+        assigned = self.file_assignment()
+        cands = [self.geo.area(n) for n in area.neighbours if n in assigned]
+        return [c for c in cands if c.county == area.county] + [c for c in cands if c.county != area.county]
 
     def set_override(self, area_id: str, kam: str | None) -> None:
         base = self.base_assignment().get(area_id)
@@ -257,4 +358,5 @@ class AppState:
         return MapSpec(which=which, areas=areas, districts=districts, assignment=assignment, legend=legend,
                        style=self.settings.style(which), language=self.lang,
                        changed=set(self.overrides) if preview else set(),
+                       filled=(self.filled_areas() - set(self.overrides)) if preview else set(),
                        selected=selected if preview else None)

@@ -62,6 +62,7 @@ def main() -> None:
         for d in ds:
             rows.append((f"Budapest {ROMAN[d - 1]}-i", kam))
             expected[f"bp:{d}"] = kam
+    # Areas left out of the file stay grey: official boundaries are the default (fill_mode="official").
     rows.sort()
     # Typical mistakes
     rows.insert(40, ("Budapest XXIV-i", "Csilla"))  # no such district

@@ -59,7 +59,7 @@ def test_renamed_columns_other_order_and_formats(tmp_path, geo, suffix):
     state.load_file(path)
     assert (state.region_col, state.kam_col) == ("Terület", "Felelős")
     assert state.result.issues == []
-    assert len(state.assignment()) == 6
+    assert len(state.file_assignment()) == 6
 
 
 def test_jaras_file_switches_the_map(tmp_path, geo):

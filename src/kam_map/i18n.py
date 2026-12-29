@@ -7,6 +7,7 @@ LANGUAGES = ("hu", "en")
 TEXTS: dict[str, tuple[str, str]] = {
     # key: (English, Hungarian)
     "app.name": ("KAM Territory Map", "KAM Területtérkép"),
+    "app.version": ("Version {version}", "Verzió: {version}"),
     "btn.help": ("Help", "Súgó"),
     "btn.ok": ("OK", "OK"),
     "btn.cancel": ("Cancel", "Mégse"),
@@ -47,28 +48,56 @@ TEXTS: dict[str, tuple[str, str]] = {
     "check.hint.manual": ("Chosen by you (remembered next time)", "Ön választotta (legközelebb is ez lesz)"),
     "check.hint.missing": ("Please choose the column", "Kérem, válassza ki az oszlopot"),
     "check.scheme": ("Region system", "Területi beosztás"),
-    "check.scheme.auto": ("Automatic: {name}", "Automatikus: {name}"),
+    "check.scheme.auto": ("Auto: {name}", "Auto: {name}"),
     "check.need_columns": ("Choose the two columns above to continue.",
                            "A folytatáshoz válassza ki a fenti két oszlopot."),
     "check.summary.ok": ("{total} rows read  ·  {placed} placed on the map",
                          "{total} sor beolvasva  ·  {placed} felkerült a térképre"),
     "check.summary.warn": ("{n} rows need your attention (see the list)",
                            "{n} sor ellenőrzést igényel (lásd a listát)"),
-    "check.summary.grey": ("{n} areas of the map are not in your file. They stay grey unless you "
-                           "choose otherwise.",
-                           "{n} terület nem szerepel a fájlban. Ezek szürkék maradnak, hacsak nem dönt "
-                           "másként."),
+    "check.list.outdated.title": ("Your list of small regions looks outdated",
+                                  "Elavultnak tűnik a kistérséglistája"),
+    "check.list.outdated.text": ("Your file has {in_file} of the {total} official small regions; {missing} are "
+                                 "missing. It is probably an older list, from before the 2004 and 2007 changes. "
+                                 "How should the missing areas look?",
+                                 "A fájlban a {total} hivatalos kistérségből {in_file} szerepel, {missing} hiányzik. "
+                                 "Valószínűleg egy régebbi, a 2004-es és 2007-es változások előtti lista. "
+                                 "Hogyan jelenjenek meg a hiányzó területek?"),
+    "check.list.missing.title": ("Some areas are not in your file", "Néhány terület nincs a fájlban"),
+    "check.list.missing.text": ("{missing} of the {total} official areas have no row in your file. "
+                                "How should they look?",
+                                "A {total} hivatalos területből {missing} nem szerepel a fájlban. "
+                                "Hogyan jelenjenek meg?"),
+    "check.mode.official": ("Official areas: missing ones stay grey", "Hivatalos területek: a hiányzók szürkék"),
+    "check.mode.neighbour": ("Fill them from their neighbour (custom)", "Kapják a szomszédjuk KAM-ját (egyedi)"),
+    "check.update_list": ("Save an updated list (Excel)…", "Frissített lista mentése (Excel)…"),
+    "check.update_list.hint": ("The updated list has all official areas: your rows with the official names, "
+                               "and the {n} missing ones added with a suggested KAM (marked). Check it and use "
+                               "it next time.",
+                               "A frissített listában minden hivatalos terület benne van: az Ön sorai a hivatalos "
+                               "nevekkel, és a {n} hiányzó egy javasolt KAM-mal (megjelölve). Nézze át, és "
+                               "legközelebb ezt használja."),
+    "check.summary.unsure": ("Please check the {n} marked with ⚠️.", "Kérem, nézze meg a ⚠️-tel jelölt {n} területet."),
     "check.tab.problems": ("Rows to check ({n})", "Ellenőrizendő sorok ({n})"),
-    "check.tab.grey": ("Areas without a KAM ({n})", "KAM nélküli területek ({n})"),
+    "check.tab.grey": ("Not in your file ({n})", "Nincs a fájlban ({n})"),
     "check.tab.preview": ("Your file", "Az Ön fájlja"),
     "check.problems.help": ("These rows could not be placed on the map. Pick the right area from the list, "
                             "or leave it as “Skip”. Your choices are remembered next time.",
                             "Ezeket a sorokat nem sikerült a térképre tenni. Válassza ki a helyes területet "
                             "a listából, vagy hagyja „Kihagyás” állapotban. A választását a program megjegyzi."),
-    "check.grey.help": ("No row in your file covers these areas. You can leave them grey, or give them "
-                        "the same KAM as a neighbouring area. Your choice is remembered.",
-                        "Ezekhez a területekhez nincs sor a fájlban. Maradhatnak szürkék, vagy kaphatják "
-                        "egy szomszédos terület KAM-ját. A választását a program megjegyzi."),
+    "check.grey.help.official": ("Your file has no row for these areas, so they stay grey (official areas). "
+                                 "You can give one the KAM of a neighbour here, or choose “Fill them from their "
+                                 "neighbour” on the left for all of them.",
+                                 "Ezekhez a területekhez nincs sor a fájlban, ezért szürkék maradnak (hivatalos "
+                                 "területek). Itt egyenként megadhatja egy szomszéd KAM-ját, vagy bal oldalt "
+                                 "mindegyikre választhatja a „Kapják a szomszédjuk KAM-ját” lehetőséget."),
+    "check.grey.help.neighbour": ("Your file has no row for these areas. Each one was given the KAM of the "
+                        "neighbouring "
+                        "region it shares the longest border with (in the same county). You can choose another "
+                        "neighbour or leave it grey. Your choice is remembered.",
+                        "Ezekhez a területekhez nincs sor a fájlban. Mindegyik annak a szomszédos területnek a "
+                        "KAM-ját kapta, amelyikkel a leghosszabb közös határa van (ugyanabban a megyében). "
+                        "Választhat másik szomszédot, vagy hagyhatja szürkén. A választását a program megjegyzi."),
     "check.preview.help": ("📍 = region column, 👤 = KAM column", "📍 = terület oszlop, 👤 = KAM oszlop"),
     "check.col.row": ("Row", "Sor"),
     "check.col.value": ("In your file", "A fájlban"),
@@ -79,6 +108,10 @@ TEXTS: dict[str, tuple[str, str]] = {
     "check.grey.county": ("County", "Megye"),
     "check.grey.action": ("What to do", "Mi legyen vele"),
     "check.grey.leave": ("Leave grey", "Maradjon szürke"),
+    "check.grey.auto": ("Auto: like {name} ({kam})", "Auto: mint {name} ({kam})"),
+    "check.grey.official": ("Grey (not in the file)", "Szürke (nincs a fájlban)"),
+    "check.grey.unsure_tip": ("Its neighbours have different KAMs. Please check that this one is right.",
+                              "A szomszédainak más-más KAM-ja van. Kérem, ellenőrizze, hogy ez jó-e."),
     "check.grey.follow": ("Same KAM as {name} ({kam})", "Ugyanaz, mint {name} ({kam})"),
     "check.act.skip": ("Skip this row", "Sor kihagyása"),
     "check.act.ignored": ("Ignored", "Figyelmen kívül hagyva"),
@@ -101,14 +134,19 @@ TEXTS: dict[str, tuple[str, str]] = {
     # step 3
     "map.tab.budapest": ("Budapest districts", "Budapesti kerületek"),
     "map.tab.hungary": ("Hungary small regions", "Országos kistérségek"),
-    "map.tip": ("Click an area to change its KAM. Click a name in the legend to change its colour or text. "
+    "map.tip": ("Dotted outline: not in the file, filled from a neighbour. "
+                "Click an area to change its KAM. Click a name in the legend to change its colour or text. "
                 "Drag your own texts to move them, double-click to edit them.",
+                "Pontozott keret: nincs a fájlban, a szomszédja alapján kitöltve. "
                 "Kattintson egy területre a KAM megváltoztatásához. A jelmagyarázatban egy névre kattintva "
                 "módosíthatja a színt és a szöveget. A saját szövegeket húzással mozgathatja, dupla "
                 "kattintással szerkesztheti."),
     "map.title.budapest": ("Budapest – KAM territories", "Budapest – KAM-területek"),
     "map.title.hungary": ("Hungary – KAM territories", "Magyarország – KAM-területek"),
     "map.no_kam": ("No KAM (grey)", "Nincs KAM (szürke)"),
+    "map.hover.changed": ("changed by hand", "kézzel módosítva"),
+    "map.hover.filled": ("not in the file: same KAM as its neighbour", "nincs a fájlban: a szomszéd KAM-ja"),
+    "map.hover.click": ("click to change", "kattintson a módosításhoz"),
     "map.menu.excel": ("In the Excel: {kam}", "Az Excelben: {kam}"),
     "map.menu.new_person": ("New person…", "Új személy…"),
     "map.menu.undo": ("Back to the Excel value", "Vissza az Excel szerinti értékre"),
@@ -141,14 +179,22 @@ TEXTS: dict[str, tuple[str, str]] = {
     "map.side.save_as": ("Save as", "Mentés formátuma"),
     "map.side.save": ("Save map", "Térkép mentése"),
     "map.side.save_both": ("Save both maps", "Mindkét térkép mentése"),
-    "format.png": ("PNG picture – best for e-mail and PowerPoint", "PNG kép – e-mailhez és PowerPointhoz"),
-    "format.jpg": ("JPG picture – smaller file", "JPG kép – kisebb fájl"),
-    "format.pdf": ("PDF document – best for printing", "PDF dokumentum – nyomtatáshoz"),
-    "format.svg": ("SVG drawing – can be edited further", "SVG rajz – tovább szerkeszthető"),
-    "size.1": ("Normal size (1536 × 1024)", "Normál méret (1536 × 1024)"),
+    "format.png": ("PNG – e-mail, PowerPoint", "PNG – e-mail, PowerPoint"),
+    "format.jpg": ("JPG – smaller file", "JPG – kisebb fájl"),
+    "format.pdf": ("PDF – for printing", "PDF – nyomtatáshoz"),
+    "format.svg": ("SVG – for editing", "SVG – szerkesztéshez"),
+    "size.1": ("Normal (1536 × 1024)", "Normál (1536 × 1024)"),
     "size.2": ("Large (3072 × 2048)", "Nagy (3072 × 2048)"),
-    "size.3": ("Extra large, for print (4608 × 3072)", "Extra nagy, nyomtatáshoz (4608 × 3072)"),
+    "size.3": ("Print (4608 × 3072)", "Nyomtatás (4608 × 3072)"),
     "saved.title": ("Saved", "Mentve"),
+    "updated.sheet": ("Small regions", "Kistérségek"),
+    "updated.note": ("Note", "Megjegyzés"),
+    "updated.added": ("Added: not in your old list. Please check the KAM.",
+                      "Hozzáadva: nem volt a régi listában. Kérem, ellenőrizze a KAM-ot."),
+    "updated.suffix": ("updated", "frissített"),
+    "updated.saved": ("The updated list was saved. The added rows are marked in yellow.",
+                      "A frissített lista elkészült. A hozzáadott sorok sárgával jelölve."),
+    "updated.open_now": ("Open it now", "Megnyitás most"),
     "saved.text": ("The map was saved:", "A térkép elkészült:"),
     "saved.open": ("Open it", "Megnyitás"),
     "saved.folder": ("Show folder", "Mappa megnyitása"),

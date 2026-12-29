@@ -317,13 +317,14 @@ def main() -> None:
             raise SystemExit(f"{kind}: {len(missing)} settlements without a unit: {missing[:10]}")
         units = []
         merged = {u: clean(unary_union(g)) for u, g in groups.items()}
-        neighbours = defaultdict(list)
+        neighbours = defaultdict(list)  # code -> [(shared border length, neighbour id)]
         codes = sorted(merged)
         for i, a in enumerate(codes):
             for b in codes[i + 1:]:
                 if merged[a].distance(merged[b]) < 1e-6:
-                    neighbours[a].append(f"{kind}:{b}")
-                    neighbours[b].append(f"{kind}:{a}")
+                    shared = merged[a].boundary.intersection(merged[b].boundary).length
+                    neighbours[a].append((shared, f"{kind}:{b}"))
+                    neighbours[b].append((shared, f"{kind}:{a}"))
         for ucode in codes:
             g = merged[ucode]
             info = meta[ucode]
@@ -334,7 +335,9 @@ def main() -> None:
                     "seat": info["unit_seat"],
                     "county": info["county"],
                     "label": label_point(g, 0.002),
-                    "neighbours": sorted(neighbours[ucode]),
+                    # longest shared border first
+                    "neighbours": [n for _, n in sorted(neighbours[ucode], key=lambda t: (-t[0], t[1]))],
+                    "borders": [round(w, 5) for w, _ in sorted(neighbours[ucode], key=lambda t: (-t[0], t[1]))],
                     "polygons": rnd(g),
                 }
             )
@@ -386,9 +389,10 @@ def main() -> None:
         "projection": {"type": "equirectangular", "lat0": PHI0, "x": "lon*cos(lat0)", "y": "lat"},
         "attribution": "© OpenStreetMap contributors (ODbL); KSH Helységnévkönyv 2012, 2018",
         "schemes": {
-            "kisterseg": {"label_en": "Small regions (kistérség, 2007–2013)",
-                          "label_hu": "Kistérségek (2007–2013)", "units": kisterseg},
-            "jaras": {"label_en": "Districts (járás, 2013–)", "label_hu": "Járások (2013–)", "units": jaras},
+            "kisterseg": {"label_en": "Small regions 2007–13",
+                          "label_hu": "Kistérségek 2007–13", "units": kisterseg},
+            "jaras": {"label_en": "Districts (járás) 2013–",
+                      "label_hu": "Járások 2013–", "units": jaras},
         },
         "budapest": {
             "districts": [
