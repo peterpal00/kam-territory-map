@@ -21,7 +21,7 @@ jobs:
           - os: windows-latest
             label: Windows
             file: KAM-Territory-Map-Windows.exe
-          - os: macos-15
+          - os: macos-26  # Apple Silicon; the macos-15 arm64 pool was often not available
             label: macOS Apple Silicon
             file: KAM-Territory-Map-macOS-AppleSilicon.zip
           - os: macos-15-intel
@@ -71,7 +71,7 @@ jobs:
           - os: windows-latest
             label: Windows
             file: KAM-Territory-Map-Windows.exe
-          - os: macos-15
+          - os: macos-26  # Apple Silicon; the macos-15 arm64 pool was often not available
             label: macOS Apple Silicon
             file: KAM-Territory-Map-macOS-AppleSilicon.zip
           - os: macos-15-intel

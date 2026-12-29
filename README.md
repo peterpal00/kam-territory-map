@@ -308,7 +308,7 @@ make geodata       # rebuild src/kam_map/data/geo.json from OpenStreetMap + KSH 
 | `pr.yml` | every pull request to `main` (must be green to merge) | `ci.yml` + `package.yml`; nothing is published |
 | `release.yml` | every merge to `main` (not for documentation-only changes) | `ci.yml` + `package.yml` on the merged code, then publish the release, then check the README download links |
 | `ci.yml` | called by both | ruff, unit and integration tests on Linux, Windows and macOS |
-| `package.yml` | called by both | build on `windows-latest`, `macos-15` (Apple Silicon), `macos-15-intel`; `--self-test`; end-to-end test |
+| `package.yml` | called by both | build on `windows-latest`, `macos-26` (Apple Silicon), `macos-15-intel`; `--self-test`; end-to-end test |
 
 The **end-to-end test** runs each finished program on a clean runner: the file is marked as downloaded from
 the internet (Mark of the Web / Safari quarantine), Gatekeeper must refuse it on macOS (the warning the
