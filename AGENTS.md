@@ -139,6 +139,9 @@ matching code. Run it again whenever the example changes.
   ruleset too, or PRs can never be merged.
 * GitHub's macOS (especially Apple Silicon) runners are sometimes not available; the job is then
   cancelled with "not acquired". Re-run it (`gh run rerun <id> --failed`); it is not a code failure.
+  For that reason the Apple Silicon build and end-to-end test are **not** required to merge a PR
+  (they still run). A release is only published when all three programs passed, so a missing
+  Apple Silicon runner delays a release but never ships an untested program.
 
 ## Versioning and releases
 
