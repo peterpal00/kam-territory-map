@@ -15,7 +15,7 @@ def test_lockfile_only_uses_public_pypi():
 
 def test_readme_download_links_match_release_files():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github" / "workflows" / "package.yml").read_text(encoding="utf-8")
     files = set(re.findall(r"file: (KAM-Territory-Map-[\w.-]+)", workflow))
     assert len(files) == 3
     for f in files:

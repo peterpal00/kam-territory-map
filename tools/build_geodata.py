@@ -246,7 +246,7 @@ def main() -> None:
     args = ap.parse_args()
     paths = {name: fetch(name, args.refresh) for name in SOURCES}
 
-    osm = json.loads(paths["osm_admin.json"].read_text())["elements"]
+    osm = json.loads(paths["osm_admin.json"].read_text(encoding="utf-8"))["elements"]
     topo = Topology(osm)
     qid_to_ksh = {}
     with paths["wd_ksh.csv"].open() as f:
@@ -358,7 +358,7 @@ def main() -> None:
     bp_outline = clean(unary_union(list(bp_fine.values())))
 
     # ------------------------------------------------------------------ water
-    water = json.loads(paths["osm_water.json"].read_text())["elements"]
+    water = json.loads(paths["osm_water.json"].read_text(encoding="utf-8"))["elements"]
     river_names = {"Duna", "Tisza", "Ráckevei (Soroksári)-Duna", "Szentendrei-Duna", "Mosoni-Duna"}
     rivers = lines_of(water, river_names)
     country_buf = country.buffer(0.01)

@@ -1,0 +1,136 @@
+name: Package
+
+# Reusable: build the Windows and macOS programs and test each finished program end to end.
+# Called by pr.yml (before a merge) and release.yml (after a merge, before publishing).
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows
+            file: KAM-Territory-Map-Windows.exe
+          - os: macos-26  # Apple Silicon; the macos-15 arm64 pool was often not available
+            label: macOS Apple Silicon
+            file: KAM-Territory-Map-macOS-AppleSilicon.zip
+          - os: macos-15-intel
+            label: macOS Intel
+            file: KAM-Territory-Map-macOS-Intel.zip
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Build
+        shell: bash
+        run: make build
+      - name: Self-test the packaged program (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/${{ matrix.file }}" -ArgumentList "--self-test","$env:RUNNER_TEMP/selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "self-test failed: $($p.ExitCode)" }
+          Get-ChildItem "$env:RUNNER_TEMP/selftest"
+      - name: Self-test the packaged program (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          "dist/KAM Territory Map.app/Contents/MacOS/KAM Territory Map" --self-test "$RUNNER_TEMP/selftest"
+          ls -la "$RUNNER_TEMP/selftest"
+          codesign --verify --deep "dist/KAM Territory Map.app" && echo "ad-hoc signature ok"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 7
+
+  e2e:
+    # Run the finished program like a user would, on a clean machine of each kind:
+    # the file is marked as downloaded from the internet, the real window opens on the
+    # runner's desktop, the example Excel is loaded, both maps are saved, and
+    # tests/e2e/verify.py checks every area's colour on the saved pictures.
+    needs: build
+    # Each platform is tested as soon as builds are done, even if another platform's build failed
+    # (for example when GitHub has no Apple Silicon runner free); a missing program fails its own job.
+    if: ${{ !cancelled() }}
+    name: End-to-end (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows
+            file: KAM-Territory-Map-Windows.exe
+          - os: macos-26  # Apple Silicon; the macos-15 arm64 pool was often not available
+            label: macOS Apple Silicon
+            file: KAM-Territory-Map-macOS-AppleSilicon.zip
+          - os: macos-15-intel
+            label: macOS Intel
+            file: KAM-Territory-Map-macOS-Intel.zip
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.file }}
+          path: download
+      - name: Run the downloaded program (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "download/${{ matrix.file }}"
+          # Mark of the Web: what a browser adds to every downloaded file (SmartScreen looks at it)
+          Set-Content -Path $exe -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+          Get-Content -Path $exe -Stream Zone.Identifier
+          $out = Join-Path $env:RUNNER_TEMP "e2e"
+          $psi = New-Object System.Diagnostics.ProcessStartInfo
+          $psi.FileName = $exe
+          $psi.Arguments = "--e2e `"$PWD\examples\example_territories.xlsx`" `"$out`""
+          $psi.UseShellExecute = $false
+          $p = [System.Diagnostics.Process]::Start($psi)
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "the program did not finish in 10 minutes" }
+          Get-Content (Join-Path $out "e2e.log")
+          if ($p.ExitCode -ne 0) { throw "e2e run failed: $($p.ExitCode)" }
+          "E2E_OUT=$out" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Run the downloaded program (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cd download
+          q="0081;$(printf %x $(date +%s));Safari;"
+          xattr -w com.apple.quarantine "$q" "${{ matrix.file }}"   # what Safari adds to a download
+          ditto -x -k "${{ matrix.file }}" .
+          xattr -r -w com.apple.quarantine "$q" "KAM Territory Map.app"  # what Archive Utility passes on
+          # Gatekeeper must refuse it: this is the warning the README explains step by step
+          if spctl --assess --type execute -vv "KAM Territory Map.app"; then
+            echo "Gatekeeper unexpectedly accepted the app - update the README"; exit 1
+          fi
+          # "Open Anyway" in System Settings lifts the block; do the same here
+          xattr -dr com.apple.quarantine "KAM Territory Map.app"
+          out="$RUNNER_TEMP/e2e"
+          "./KAM Territory Map.app/Contents/MacOS/KAM Territory Map" --e2e "$GITHUB_WORKSPACE/examples/example_territories.xlsx" "$out" \
+            || { cat "$out/e2e.log"; exit 1; }
+          cat "$out/e2e.log"
+          echo "E2E_OUT=$out" >> "$GITHUB_ENV"
+      - name: Check the saved maps
+        shell: bash
+        run: uv run --no-project --with pillow python tests/e2e/verify.py "$E2E_OUT"
+      - name: Keep the pictures for people to look at
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ env.E2E_OUT || runner.temp }}
+          retention-days: 14
