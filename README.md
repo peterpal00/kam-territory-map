@@ -136,10 +136,14 @@ If somebody renamed a column, simply pick the right one from the list. The app r
   In the **What to do** column you can choose the right area, give the row to a KAM, or skip it.
   For names that look like a typo, the app offers the closest match (*Use: Szegedi*), and
   **Use all suggestions** accepts all of them at once. Your choices are remembered next time.
-* **Grey box:** areas of the map that are **not in your file**. They stay grey on the map.
-  On the **Areas without a KAM** tab you can give such an area the same KAM as a neighbour:
+* **Not in your file:** many data sources still use an older list of small regions, so some newer
+  areas (for example *Gyulai* or *Érdi*) have no row. The app does not leave holes in the map: each such
+  area gets the KAM of the neighbouring region it shares the longest border with, in the same county.
+  If its neighbours belong to different KAMs, it is marked with ⚠️ so you can check it. On the
+  **Not in your file** tab you can pick another neighbour or leave it grey. Your choice is remembered.
+  On the map these areas have a dotted outline (only on the screen, not on the saved picture).
 
-<img src="docs/images/en_3_grey_areas.png" width="820" alt="Areas without a KAM">
+<img src="docs/images/en_3_grey_areas.png" width="820" alt="Areas that are not in the file">
 
 When you are happy, click **Make the maps**.
 
@@ -240,8 +244,8 @@ the [Windows installation steps](#windows). On a company computer, ask the IT de
 <details>
 <summary><b>An area is grey although it should have a KAM</b></summary>
 
-Grey means no row in your file matched that area. Look at the **Areas without a KAM** tab in step 2: you can
-give it the KAM of a neighbouring area, and the app remembers it. You can also click it on the map.
+Grey means no row in your file matched that area and none of its neighbours is in the file either, or you chose
+*Leave grey*. Look at the **Not in your file** tab in step 2, or simply click the area on the map.
 </details>
 
 <details>

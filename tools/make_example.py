@@ -62,6 +62,14 @@ def main() -> None:
         for d in ds:
             rows.append((f"Budapest {ROMAN[d - 1]}-i", kam))
             expected[f"bp:{d}"] = kam
+    # Areas left out of the file must show the KAM of the neighbour in the same county with the
+    # longest shared border (geo.json lists neighbours in that order). Written out here on purpose,
+    # independently of the app's own code.
+    by_id = {a.id: a for a in geo.schemes["kisterseg"].areas}
+    for area_id in [k for k, v in expected.items() if v is None]:
+        a = by_id[area_id]
+        same = [n for n in a.neighbours if by_id[n].county == a.county and expected.get(n)]
+        expected[area_id] = expected[same[0]] if same else None
     rows.sort()
     # Typical mistakes
     rows.insert(40, ("Budapest XXIV-i", "Csilla"))  # no such district

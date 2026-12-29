@@ -120,3 +120,26 @@ def test_toggle_options_are_saved(win, example_file):
     win.go(2)
     win.map_page._toggle("show_water", False)
     assert settings.load().budapest.show_water is False
+
+
+def test_hovering_an_area_explains_it(win, example_file):
+    win.open_file(str(example_file))
+    win.go(2)
+    mp = win.map_page
+    text = mp.hover_text("bp:11")
+    assert "XI. kerület" in text and win.state.assignment()["bp:11"] in text and "click" in text
+    gyulai = next(a for a in win.state.grey_areas() if a.name == "Gyulai")
+    assert "not in the file" in mp.hover_text(gyulai.id)
+
+
+def test_step_chips_navigate_only_where_possible(win, example_file):
+    chips = win.stepper.labels
+    assert not chips[1].isEnabled() and not chips[2].isEnabled()  # nothing loaded yet
+    win.open_file(str(example_file))
+    assert chips[0].isEnabled() and not chips[1].isEnabled() and chips[2].isEnabled()
+    chips[2].click()
+    assert win.stack.currentIndex() == 2
+    chips[0].click()
+    assert win.stack.currentIndex() == 0
+    win.go(2)  # going forward through go() still works
+    assert win.stack.currentIndex() == 2

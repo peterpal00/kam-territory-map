@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -37,13 +38,19 @@ from ..names import fold
 from ..reader import ReadError
 from ..render import EXPORT_FORMATS, legend_body, render, save
 from ..settings import TextBox
-from ..state import GREY, AppState
+from ..state import GREY, LEAVE_GREY, AppState
 from .dialogs import AreaPickerDialog, PersonDialog, TextBoxDialog, pick_color
 from .widgets import DropZone, MapView, Swatch, card, label
 
 
 def area_title(a: Area, lang: str) -> str:
     return f"Budapest {a.name}" if a.is_district else a.name
+
+
+def default_folder() -> Path:
+    """Where save dialogs start the first time: the Desktop, which everybody can find."""
+    desk = Path.home() / "Desktop"
+    return desk if desk.is_dir() else Path.home()
 
 
 def color_icon(color: str) -> QIcon:
@@ -142,7 +149,12 @@ class CheckPage(QWidget):
         for w in (self.ok_label, self.warn_label, self.info_label):
             lv.addWidget(w)
         lv.addStretch()
-        row.addWidget(left, 2)
+        left_scroll = QScrollArea()
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        left_scroll.setWidget(left)
+        left_scroll.setMinimumWidth(340)
+        row.addWidget(left_scroll, 2)
 
         # ---------------- right: tabs with problems, grey areas, preview
         right, rv = card()
@@ -157,6 +169,10 @@ class CheckPage(QWidget):
         self.issue_table.setHorizontalHeaderLabels([tr(f"check.col.{c}", lang) for c in
                                                     ("row", "value", "kam", "problem", "action")])
         self._setup_table(self.issue_table)
+        ih = self.issue_table.horizontalHeader()
+        ih.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)  # the reason wraps
+        ih.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)  # the choice stays readable
+        self.issue_table.setColumnWidth(4, 290)
         pl.addWidget(self.issue_table)
         self.accept_all = QPushButton(tr("check.accept_all", lang))
         self.accept_all.clicked.connect(self._accept_all)
@@ -280,14 +296,22 @@ class CheckPage(QWidget):
         else:
             self.warn_label.hide()
         grey = s.grey_areas()
+        filled = s.filled_areas()
+        unsure = s.unsure_fills()
         if grey:
-            self.info_label.setText("ℹ️  " + tr("check.summary.grey", lang, n=len(grey)))
+            text = tr("check.summary.filled", lang, n=len(grey), filled=len(filled))
+            if unsure:
+                text += " " + tr("check.summary.unsure", lang, n=len(unsure))
+            self.info_label.setText(("⚠️  " if unsure else "ℹ️  ") + text)
+            self.info_label.setObjectName("warn" if unsure else "info")
+            self.info_label.style().unpolish(self.info_label)
+            self.info_label.style().polish(self.info_label)
             self.info_label.show()
         else:
             self.info_label.hide()
         self.tabs.setTabText(0, tr("check.tab.problems", lang, n=len(open_issues)))
         self.tabs.setTabText(1, tr("check.tab.grey", lang, n=len(grey)))
-        if not open_issues and grey and self.tabs.currentIndex() == 0:
+        if not open_issues and unsure and self.tabs.currentIndex() == 0:
             self.tabs.setCurrentIndex(1)
 
     def _issue_options(self, issue: Issue) -> list[tuple[str, tuple]]:
@@ -336,7 +360,9 @@ class CheckPage(QWidget):
             box.setEnabled(issue.kind not in (IssueKind.SUMMARY_ROW, IssueKind.EMPTY_REGION))
             box.activated.connect(lambda i, issue=issue, box=box: self._decide(issue, box))
             t.setCellWidget(r, 4, box)
-            t.setRowHeight(r, 46)
+        t.resizeRowsToContents()
+        for r in range(t.rowCount()):
+            t.setRowHeight(r, max(46, t.rowHeight(r)))
         self.accept_all.setVisible(any_suggestion)
 
     def _decide(self, issue: Issue, box: QComboBox) -> None:
@@ -368,23 +394,36 @@ class CheckPage(QWidget):
     def _fill_grey(self) -> None:
         s, lang = self.state, self.state.lang
         grey = s.grey_areas()
+        unsure = {a.id for a in s.unsure_fills()}
+        assigned = s.file_assignment()
         t = self.grey_table
         t.setRowCount(len(grey))
-        base = s.base_assignment()
         for r, a in enumerate(grey):
-            t.setItem(r, 0, QTableWidgetItem(area_title(a, lang)))
+            name = QTableWidgetItem(("⚠️ " if a.id in unsure else "") + area_title(a, lang))
+            if a.id in unsure:
+                name.setToolTip(tr("check.grey.unsure_tip", lang))
+            t.setItem(r, 0, name)
             t.setItem(r, 1, QTableWidgetItem(a.county))
             box = QComboBox()
-            box.addItem(tr("check.grey.leave", lang), None)
+            sug = s.fill_suggestion(a, assigned)
+            if sug:
+                box.addItem(tr("check.grey.auto", lang, name=sug[0].name, kam=sug[1]), None)
             for n in s.link_choices(a):
-                box.addItem(tr("check.grey.follow", lang, name=n.name, kam=base.get(n.id, "")), n.id)
-            box.setCurrentIndex(max(0, box.findData(s.settings.area_links.get(a.id))))
+                box.addItem(tr("check.grey.follow", lang, name=n.name, kam=assigned.get(n.id, "")), n.id)
+            box.addItem(tr("check.grey.leave", lang), LEAVE_GREY)
+            current = s.settings.area_links.get(a.id)
+            box.setCurrentIndex(max(0, box.findData(current)) if current is not None else 0)
             box.activated.connect(lambda i, a=a, box=box: self._link(a, box))
             t.setCellWidget(r, 2, box)
             t.setRowHeight(r, 44)
+            if a.id in unsure:
+                for c in range(2):
+                    t.item(r, c).setBackground(QColor("#FFF4E0"))
 
     def _link(self, area: Area, box: QComboBox) -> None:
         self.state.link_area(area.id, box.currentData())
+        self._fill_grey()
+        self._fill_summary()
         self.changed.emit()
 
     def _fill_preview(self) -> None:
@@ -462,6 +501,7 @@ class MapPage(QWidget):
         self.view.text_moved.connect(self._text_moved)
         self.view.text_activated.connect(self._edit_text)
         self.view.legend_clicked.connect(lambda kam, _p: self._edit_person(kam))
+        self.view.area_hovered.connect(self._hover)
         mv.addWidget(self.view, 1)
         mv.addWidget(label("💡 " + tr("map.tip", lang), "muted", wrap=True))
         # changes compared with the Excel file
@@ -489,11 +529,18 @@ class MapPage(QWidget):
         mv.addWidget(self.changes_box)
         row.addWidget(mapc, 3)
 
+        # Right column: settings scroll, the save box stays visible at the bottom at any window size.
+        side = QWidget()
+        side.setFixedWidth(400)
+        self.side_layout = QVBoxLayout(side)
+        self.side_layout.setContentsMargins(0, 0, 0, 0)
+        self.side_layout.setSpacing(12)
         self.side_scroll = QScrollArea()
         self.side_scroll.setWidgetResizable(True)
-        self.side_scroll.setFixedWidth(400)
         self.side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        row.addWidget(self.side_scroll)
+        self.side_layout.addWidget(self.side_scroll, 1)
+        self.save_card: QWidget | None = None
+        row.addWidget(side)
 
         self._debounce = QTimer(self, singleShot=True, interval=450)
         self._debounce.timeout.connect(self._text_fields_changed)
@@ -565,6 +612,11 @@ class MapPage(QWidget):
             c.toggled.connect(lambda on, attr=attr: self._toggle(attr, on))
             fl.addWidget(c)
 
+        lay.addWidget(f)
+        lay.addStretch()
+        self.side_scroll.setWidget(w)
+
+        save_card, fl = card()
         fl.addWidget(label(tr("map.side.save_as", lang), "h3"))
         self.format_box = QComboBox()
         self.format_box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -590,9 +642,11 @@ class MapPage(QWidget):
         both = QPushButton(tr("map.side.save_both", lang))
         both.clicked.connect(self.save_both)
         fl.addWidget(both)
-        lay.addWidget(f)
-        lay.addStretch()
-        self.side_scroll.setWidget(w)
+        if self.save_card is not None:
+            self.side_layout.removeWidget(self.save_card)
+            self.save_card.deleteLater()
+        self.save_card = save_card
+        self.side_layout.addWidget(save_card)
 
     def redraw(self, selected: str | None = None) -> None:
         self.setCursor(Qt.CursorShape.WaitCursor)
@@ -614,6 +668,7 @@ class MapPage(QWidget):
             return
         self.changes_title.setText("✎ " + tr("map.changes.title", lang, n=len(changes)))
         self.changes_list.clear()
+        self.changes_list.setFixedHeight(min(72, 26 * len(changes) + 8))
         none = tr("map.no_kam", lang)
         for c in changes:
             item = QListWidgetItem(f"{area_title(c.area, lang)}:   {c.before or none}  →  {c.after or none}")
@@ -628,11 +683,17 @@ class MapPage(QWidget):
         self.changed.emit()
 
     def _area_menu(self, area_id: str, gpos: QPoint) -> None:
+        QToolTip.hideText()
+        self.redraw(selected=area_id)
+        menu = self.build_area_menu(area_id)
+        if self._exec_menu(menu, gpos) is None:
+            self.redraw()
+
+    def build_area_menu(self, area_id: str) -> QMenu:
         s, lang = self.state, self.state.lang
         area = s.geo.area(area_id)
         current = s.assignment().get(area_id)
         excel = s.base_assignment().get(area_id)
-        self.redraw(selected=area_id)
         menu = QMenu(self)
         head = QAction(f"{area_title(area, lang)}", menu)
         head.setEnabled(False)
@@ -660,12 +721,28 @@ class MapPage(QWidget):
             undo = QAction("↺ " + tr("map.menu.undo", lang), menu)
             undo.triggered.connect(lambda: self._undo(area_id))
             menu.addAction(undo)
-        if self._exec_menu(menu, gpos) is None:
-            self.redraw()
+        return menu
 
     @staticmethod
     def _exec_menu(menu: QMenu, gpos: QPoint):
         return menu.exec(gpos)
+
+    def hover_text(self, area_id: str) -> str:
+        s, lang = self.state, self.state.lang
+        area = s.geo.area(area_id)
+        kam = s.assignment().get(area_id)
+        text = f"<b>{area_title(area, lang)}</b><br>{s.display_name(kam) if kam else tr('map.no_kam', lang)}"
+        if area_id in s.overrides:
+            text += f"<br><i>{tr('map.hover.changed', lang)}</i>"
+        elif area_id in s.filled_areas():
+            text += f"<br><i>{tr('map.hover.filled', lang)}</i>"
+        return text + f"<br><span style='color:#BFC5CD'>{tr('map.hover.click', lang)}</span>"
+
+    def _hover(self, area_id: str, gpos: QPoint) -> None:
+        if area_id:
+            QToolTip.showText(gpos, self.hover_text(area_id), self.view)
+        else:
+            QToolTip.hideText()
 
     def _set_area(self, area_id: str, kam) -> None:
         self.state.set_override(area_id, kam)
@@ -763,7 +840,7 @@ class MapPage(QWidget):
     def save_current(self) -> None:
         s, lang = self.state, self.state.lang
         fmt = s.settings.export_format
-        start = str(Path(s.settings.last_dir or Path.home()) / f"{self._default_name(self.which)}.{fmt}")
+        start = str(Path(s.settings.last_dir or default_folder()) / f"{self._default_name(self.which)}.{fmt}")
         path, _ = QFileDialog.getSaveFileName(self, tr("map.side.save", lang), start,
                                               f"{tr('format.' + fmt, lang)} (*.{fmt})")
         if not path:
@@ -776,7 +853,7 @@ class MapPage(QWidget):
     def save_both(self) -> None:
         s, lang = self.state, self.state.lang
         folder = QFileDialog.getExistingDirectory(self, tr("map.side.save_both", lang),
-                                                  s.settings.last_dir or str(Path.home()))
+                                                  s.settings.last_dir or str(default_folder()))
         if not folder:
             return
         fmt = s.settings.export_format

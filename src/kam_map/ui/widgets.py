@@ -32,14 +32,20 @@ def label(text: str, name: str | None = None, wrap: bool = False) -> QLabel:
 
 
 class Stepper(QWidget):
+    """The three steps at the top. Steps already reached can be clicked to go back or forward."""
+
+    step_clicked = Signal(int)
+
     def __init__(self, lang: str):
         super().__init__()
-        self.labels: list[QLabel] = []
+        self.labels: list[QPushButton] = []
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(10)
         for i, key in enumerate(["step.file", "step.check", "step.map"]):
-            lab = QLabel(f"{i + 1}  {tr(key, lang)}")
+            lab = QPushButton(f"{i + 1}  {tr(key, lang)}")
+            lab.setObjectName("step")
+            lab.clicked.connect(lambda _=False, i=i: self.step_clicked.emit(i))
             self.labels.append(lab)
             lay.addWidget(lab)
             if i < 2:
@@ -49,16 +55,19 @@ class Stepper(QWidget):
         lay.addStretch()
         self.set_active(0)
 
-    def set_active(self, idx: int) -> None:
+    def set_active(self, idx: int, reachable: int | None = None) -> None:
+        reachable = idx if reachable is None else reachable
         for i, lab in enumerate(self.labels):
+            lab.setEnabled(i <= reachable and i != idx)
             if i == idx:
                 bg, fg = "#0B5CB5", "white"
             elif i < idx:
                 bg, fg = "#D6E6F8", "#0B5CB5"
             else:
                 bg, fg = "#E6E8EB", "#6B7280"
-            lab.setStyleSheet(f"background:{bg}; color:{fg}; border-radius:16px; padding:8px 18px;"
-                              "font-weight:700;")
+            lab.setStyleSheet(f"QPushButton#step {{ background:{bg}; color:{fg}; border:none; border-radius:16px;"
+                              f"padding:8px 18px; font-weight:700; font-size:15px; }}"
+                              f"QPushButton#step:hover {{ background:{'#C3D9F3' if i < idx else bg}; }}")
 
 
 class DropZone(QFrame):
@@ -152,6 +161,7 @@ class MapView(QWidget):
     text_moved = Signal(int, float, float)
     text_activated = Signal(int)
     legend_clicked = Signal(str, QPoint)
+    area_hovered = Signal(str, QPoint)  # "" when the mouse leaves the areas
 
     def __init__(self):
         super().__init__()
@@ -163,6 +173,7 @@ class MapView(QWidget):
         self._px = (1, 1)
         self._renderer = None
         self._drag: dict | None = None
+        self._hovered = ""
         self._timer = QTimer(self, singleShot=True, interval=120)
         self._timer.timeout.connect(self._redraw)
 
@@ -264,12 +275,23 @@ class MapView(QWidget):
             self._drag["pos"] = pos
             self.update()
             return
+        area = ""
         if self.text_at(pos) is not None:
             self.setCursor(Qt.CursorShape.OpenHandCursor)
-        elif self.legend_at(pos) or self.area_at(pos):
+        elif self.legend_at(pos):
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+        elif area := (self.area_at(pos) or ""):
             self.setCursor(Qt.CursorShape.PointingHandCursor)
         else:
             self.unsetCursor()
+        if area != self._hovered:
+            self._hovered = area
+            self.area_hovered.emit(area, event.globalPosition().toPoint())
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        if self._hovered:
+            self._hovered = ""
+            self.area_hovered.emit("", QPoint())
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if event.button() != Qt.MouseButton.LeftButton:

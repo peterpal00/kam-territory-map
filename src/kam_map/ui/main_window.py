@@ -21,7 +21,7 @@ from ..reader import ReadError
 from ..state import AppState
 from .dialogs import HelpDialog
 from .pages import CheckPage, FilePage, MapPage
-from .style import CSS
+from .style import CSS, apply_theme, combo_arrow_css
 from .widgets import Stepper, label
 
 
@@ -33,7 +33,8 @@ class MainWindow(QMainWindow):
             self.setWindowIcon(icon)
         self.resize(1320, 860)
         self.setMinimumSize(1100, 720)
-        self.setStyleSheet(CSS)
+        apply_theme(QApplication.instance())
+        self.setStyleSheet(CSS + combo_arrow_css())
         self.setAcceptDrops(True)
         self._build(0)
 
@@ -60,6 +61,7 @@ class MainWindow(QMainWindow):
         head.addWidget(help_btn)
         lay.addLayout(head)
         self.stepper = Stepper(lang)
+        self.stepper.step_clicked.connect(self.go)
         lay.addWidget(self.stepper)
 
         self.stack = QStackedWidget()
@@ -75,6 +77,7 @@ class MainWindow(QMainWindow):
         self.check_page.back.connect(lambda: self.go(0))
         self.check_page.forward.connect(lambda: self.go(2))
         self.check_page.changed.connect(self.persist)
+        self.check_page.changed.connect(lambda: self.stepper.set_active(self.stack.currentIndex(), self.reachable()))
         self.map_page.back.connect(lambda: self.go(1))
         self.map_page.changed.connect(self.persist)
         if page and self.state.book:
@@ -83,12 +86,19 @@ class MainWindow(QMainWindow):
             self.go(0)
 
     def go(self, page: int) -> None:
+        page = min(page, self.reachable())
         if page == 1:
             self.check_page.refresh()
         elif page == 2:
             self.map_page.refresh()
         self.stack.setCurrentIndex(page)
-        self.stepper.set_active(page)
+        self.stepper.set_active(page, self.reachable())
+
+    def reachable(self) -> int:
+        """The furthest step the user can open now."""
+        if not self.state.book:
+            return 0
+        return 2 if self.state.assignment() else 1
 
     def _language_changed(self) -> None:
         self.state.settings.language = self.lang_box.currentData()

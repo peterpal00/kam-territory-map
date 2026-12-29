@@ -2,7 +2,7 @@ import pytest
 
 from kam_map.matching import IssueKind
 from kam_map.settings import Settings
-from kam_map.state import GREY, PALETTE, AppState
+from kam_map.state import GREY, LEAVE_GREY, PALETTE, AppState
 from tests.conftest import write_table
 
 
@@ -51,7 +51,7 @@ def test_new_person_via_override(state):
     assert state.color("Dóra") in PALETTE
 
 
-def test_grey_areas_and_links(state):
+def test_grey_areas_are_filled_from_neighbours(state):
     grey = {a.name for a in state.grey_areas()}
     assert "Bajai" not in grey and "Pécsi" in grey
     kalocsa = next(a for a in state.national_areas() if a.name == "Kalocsai")
@@ -59,8 +59,10 @@ def test_grey_areas_and_links(state):
     assert kalocsa in state.link_choices(neighbour)
     state.link_area(neighbour.id, kalocsa.id)
     assert state.assignment()[neighbour.id] == "Anna"
-    state.link_area(neighbour.id, None)
+    state.link_area(neighbour.id, LEAVE_GREY)
     assert neighbour.id not in state.assignment()
+    far = next(a for a in state.national_areas() if a.county == "Vas")  # no file area anywhere near
+    assert far.id not in state.assignment()
 
 
 def test_colours_are_distinct_and_stable(state):
@@ -77,7 +79,8 @@ def test_legend_texts_and_names(state):
     assert [(e.name, e.body) for e in spec.legend] == [("Bence", "Buda")]
     hu = state.spec("hungary")
     assert [e.name for e in hu.legend] == ["Anna K.", "Bence", "Csilla"]
-    assert hu.legend[0].body == "2 kistérség"
+    assert hu.legend[0].body.endswith("kistérség")
+    assert int(hu.legend[0].body.split()[0]) >= 2  # plus neighbours filled from Anna's areas
     state.set_display_name("Anna", "")
     assert state.display_name("Anna") == "Anna"
 

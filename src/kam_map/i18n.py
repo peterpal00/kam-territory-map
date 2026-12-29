@@ -47,28 +47,31 @@ TEXTS: dict[str, tuple[str, str]] = {
     "check.hint.manual": ("Chosen by you (remembered next time)", "Ön választotta (legközelebb is ez lesz)"),
     "check.hint.missing": ("Please choose the column", "Kérem, válassza ki az oszlopot"),
     "check.scheme": ("Region system", "Területi beosztás"),
-    "check.scheme.auto": ("Automatic: {name}", "Automatikus: {name}"),
+    "check.scheme.auto": ("Auto: {name}", "Auto: {name}"),
     "check.need_columns": ("Choose the two columns above to continue.",
                            "A folytatáshoz válassza ki a fenti két oszlopot."),
     "check.summary.ok": ("{total} rows read  ·  {placed} placed on the map",
                          "{total} sor beolvasva  ·  {placed} felkerült a térképre"),
     "check.summary.warn": ("{n} rows need your attention (see the list)",
                            "{n} sor ellenőrzést igényel (lásd a listát)"),
-    "check.summary.grey": ("{n} areas of the map are not in your file. They stay grey unless you "
-                           "choose otherwise.",
-                           "{n} terület nem szerepel a fájlban. Ezek szürkék maradnak, hacsak nem dönt "
-                           "másként."),
+    "check.summary.filled": ("{n} areas are not in your file. {filled} of them got the KAM of their neighbour "
+                             "(see the list).",
+                             "{n} terület nincs a fájlban. Közülük {filled} a szomszédja KAM-ját kapta "
+                             "(lásd a listát)."),
+    "check.summary.unsure": ("Please check the {n} marked with ⚠️.", "Kérem, nézze meg a ⚠️-tel jelölt {n} területet."),
     "check.tab.problems": ("Rows to check ({n})", "Ellenőrizendő sorok ({n})"),
-    "check.tab.grey": ("Areas without a KAM ({n})", "KAM nélküli területek ({n})"),
+    "check.tab.grey": ("Not in your file ({n})", "Nincs a fájlban ({n})"),
     "check.tab.preview": ("Your file", "Az Ön fájlja"),
     "check.problems.help": ("These rows could not be placed on the map. Pick the right area from the list, "
                             "or leave it as “Skip”. Your choices are remembered next time.",
                             "Ezeket a sorokat nem sikerült a térképre tenni. Válassza ki a helyes területet "
                             "a listából, vagy hagyja „Kihagyás” állapotban. A választását a program megjegyzi."),
-    "check.grey.help": ("No row in your file covers these areas. You can leave them grey, or give them "
-                        "the same KAM as a neighbouring area. Your choice is remembered.",
-                        "Ezekhez a területekhez nincs sor a fájlban. Maradhatnak szürkék, vagy kaphatják "
-                        "egy szomszédos terület KAM-ját. A választását a program megjegyzi."),
+    "check.grey.help": ("Your file has no row for these areas. Each one was given the KAM of the neighbouring "
+                        "region it shares the longest border with (in the same county). You can choose another "
+                        "neighbour or leave it grey. Your choice is remembered.",
+                        "Ezekhez a területekhez nincs sor a fájlban. Mindegyik annak a szomszédos területnek a "
+                        "KAM-ját kapta, amelyikkel a leghosszabb közös határa van (ugyanabban a megyében). "
+                        "Választhat másik szomszédot, vagy hagyhatja szürkén. A választását a program megjegyzi."),
     "check.preview.help": ("📍 = region column, 👤 = KAM column", "📍 = terület oszlop, 👤 = KAM oszlop"),
     "check.col.row": ("Row", "Sor"),
     "check.col.value": ("In your file", "A fájlban"),
@@ -79,6 +82,9 @@ TEXTS: dict[str, tuple[str, str]] = {
     "check.grey.county": ("County", "Megye"),
     "check.grey.action": ("What to do", "Mi legyen vele"),
     "check.grey.leave": ("Leave grey", "Maradjon szürke"),
+    "check.grey.auto": ("Automatic: like {name} ({kam})", "Automatikus: mint {name} ({kam})"),
+    "check.grey.unsure_tip": ("Its neighbours have different KAMs. Please check that this one is right.",
+                              "A szomszédainak más-más KAM-ja van. Kérem, ellenőrizze, hogy ez jó-e."),
     "check.grey.follow": ("Same KAM as {name} ({kam})", "Ugyanaz, mint {name} ({kam})"),
     "check.act.skip": ("Skip this row", "Sor kihagyása"),
     "check.act.ignored": ("Ignored", "Figyelmen kívül hagyva"),
@@ -101,14 +107,19 @@ TEXTS: dict[str, tuple[str, str]] = {
     # step 3
     "map.tab.budapest": ("Budapest districts", "Budapesti kerületek"),
     "map.tab.hungary": ("Hungary small regions", "Országos kistérségek"),
-    "map.tip": ("Click an area to change its KAM. Click a name in the legend to change its colour or text. "
+    "map.tip": ("Dotted outline: not in the file, filled from a neighbour. "
+                "Click an area to change its KAM. Click a name in the legend to change its colour or text. "
                 "Drag your own texts to move them, double-click to edit them.",
+                "Pontozott keret: nincs a fájlban, a szomszédja alapján kitöltve. "
                 "Kattintson egy területre a KAM megváltoztatásához. A jelmagyarázatban egy névre kattintva "
                 "módosíthatja a színt és a szöveget. A saját szövegeket húzással mozgathatja, dupla "
                 "kattintással szerkesztheti."),
     "map.title.budapest": ("Budapest – KAM territories", "Budapest – KAM-területek"),
     "map.title.hungary": ("Hungary – KAM territories", "Magyarország – KAM-területek"),
     "map.no_kam": ("No KAM (grey)", "Nincs KAM (szürke)"),
+    "map.hover.changed": ("changed by hand", "kézzel módosítva"),
+    "map.hover.filled": ("not in the file: same KAM as its neighbour", "nincs a fájlban: a szomszéd KAM-ja"),
+    "map.hover.click": ("click to change", "kattintson a módosításhoz"),
     "map.menu.excel": ("In the Excel: {kam}", "Az Excelben: {kam}"),
     "map.menu.new_person": ("New person…", "Új személy…"),
     "map.menu.undo": ("Back to the Excel value", "Vissza az Excel szerinti értékre"),
