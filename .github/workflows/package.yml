@@ -61,6 +61,9 @@ jobs:
     # runner's desktop, the example Excel is loaded, both maps are saved, and
     # tests/e2e/verify.py checks every area's colour on the saved pictures.
     needs: build
+    # Each platform is tested as soon as builds are done, even if another platform's build failed
+    # (for example when GitHub has no Apple Silicon runner free); a missing program fails its own job.
+    if: ${{ !cancelled() }}
     name: End-to-end (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
