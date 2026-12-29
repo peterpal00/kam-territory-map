@@ -9,7 +9,8 @@ pytestmark = pytest.mark.integration
 
 
 def test_e2e_mode_from_source(tmp_path, example_file, qapp):
-    assert main(["kam", "--e2e", str(example_file), str(tmp_path)]) == 0, (tmp_path / "e2e.log").read_text(encoding="utf-8")
+    code = main(["kam", "--e2e", str(example_file), str(tmp_path)])
+    assert code == 0, (tmp_path / "e2e.log").read_text(encoding="utf-8")
     assert check(tmp_path) == []
 
 
