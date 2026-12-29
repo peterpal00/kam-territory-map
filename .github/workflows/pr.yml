@@ -1,0 +1,25 @@
+name: Pull request checks
+
+# Everything that must be green before a pull request can be merged into main:
+# lint + unit + integration tests on three systems, then the real programs are built
+# and tested end to end. Nothing is published from here.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: tests
+    uses: ./.github/workflows/package.yml

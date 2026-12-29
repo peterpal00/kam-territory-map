@@ -1,10 +1,11 @@
 name: Tests
 
+# Reusable: lint, unit and integration tests on Linux, Windows and macOS.
+# Called by pr.yml (before a merge) and release.yml (after a merge).
+
 on:
-  push:
-    branches-ignore: [main]  # main is tested by the release workflow
-  pull_request:
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read

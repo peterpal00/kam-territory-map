@@ -301,18 +301,22 @@ make geodata       # rebuild src/kam_map/data/geo.json from OpenStreetMap + KSH 
 `make build` cannot cross-compile: it makes a Windows `.exe` on Windows and a zipped `.app` on macOS
 (Apple Silicon or Intel, matching the machine).
 
-**CI:** `.github/workflows/ci.yml` runs lint, unit and integration tests on Linux, Windows and macOS for
-every push and pull request. `.github/workflows/release.yml` runs on every merge to `main`:
+**CI** (`.github/workflows/`):
 
-1. tests, then builds on `windows-latest`, `macos-15` (Apple Silicon) and `macos-15-intel`, each checked with `--self-test`;
-2. **end-to-end test of each finished program** on a clean runner: the file is marked as downloaded from the
-   internet (Mark of the Web / Safari quarantine), Gatekeeper must refuse it on macOS (the warning the
-   installation guide explains), then the program runs with `--e2e examples/example_territories.xlsx <folder>`:
-   the real window opens, the example is loaded, both maps are saved. `tests/e2e/verify.py` checks the pixel
-   colour of all 197 areas against `tests/e2e/example_expected.json`, the saved files, and the window screenshots
-   (kept as a workflow artifact);
-3. only then a new GitHub release is published, and a last job downloads the files through the README links and
-   checks they are byte for byte the tested ones.
+| Workflow | When | What |
+|---|---|---|
+| `pr.yml` | every pull request to `main` (must be green to merge) | `ci.yml` + `package.yml`; nothing is published |
+| `release.yml` | every merge to `main` (not for documentation-only changes) | `ci.yml` + `package.yml` on the merged code, then publish the release, then check the README download links |
+| `ci.yml` | called by both | ruff, unit and integration tests on Linux, Windows and macOS |
+| `package.yml` | called by both | build on `windows-latest`, `macos-15` (Apple Silicon), `macos-15-intel`; `--self-test`; end-to-end test |
+
+The **end-to-end test** runs each finished program on a clean runner: the file is marked as downloaded from
+the internet (Mark of the Web / Safari quarantine), Gatekeeper must refuse it on macOS (the warning the
+installation guide explains), then the program runs with `--e2e examples/example_territories.xlsx <folder>`:
+the real window opens, the example is loaded, both maps are saved. `tests/e2e/verify.py` checks the pixel
+colour of all 197 areas against `tests/e2e/example_expected.json`, the saved files, and the window
+screenshots (kept as a workflow artifact). After publishing, a last job downloads the files through the
+README links and checks they are byte for byte the tested ones.
 
 The README links use `releases/latest/download/…`, so they always point to the newest build.
 
