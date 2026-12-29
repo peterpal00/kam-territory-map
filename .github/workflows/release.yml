@@ -24,6 +24,7 @@ jobs:
     needs: tests
     name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     strategy:
       fail-fast: true
       matrix:
@@ -39,7 +40,7 @@ jobs:
             file: KAM-Territory-Map-macOS-Intel.zip
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - name: Build
