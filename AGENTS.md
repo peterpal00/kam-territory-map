@@ -133,7 +133,7 @@ matching code. Run it again whenever the example changes.
 | `pr.yml` | pull requests to `main` (required to merge) | `ci.yml` + `package.yml`, nothing published |
 | `release.yml` | merge to `main` (not for docs-only changes) | `ci.yml` + `package.yml`, publish a release, check the README download links |
 | `ci.yml` | reusable | ruff, unit, integration tests on Linux, Windows, macOS Intel |
-| `package.yml` | reusable | version label, PyInstaller builds (Windows, macOS Apple Silicon, macOS Intel), `--self-test`, end-to-end test of each finished program marked as downloaded, Gatekeeper must refuse it |
+| `package.yml` | reusable | version label, PyInstaller builds (Windows, macOS Apple Silicon on `macos-26`, macOS Intel on `macos-15-intel`), `--self-test`, end-to-end test of each finished program marked as downloaded, Gatekeeper must refuse it |
 
 * Required check names are set in the "Protect main" ruleset. If you rename a job, update the
   ruleset too, or PRs can never be merged.
