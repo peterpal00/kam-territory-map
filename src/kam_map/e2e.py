@@ -46,7 +46,7 @@ def _run(excel: Path, out: Path, say) -> int:
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from PySide6.QtWidgets import QApplication
 
-    from . import __version__, render, settings
+    from . import __version__, render, settings, version_label
     from .matching import IssueKind
     from .state import AppState
     from .ui.main_window import MainWindow
@@ -88,7 +88,8 @@ def _run(excel: Path, out: Path, say) -> int:
     win.map_page.tabbar.setCurrentIndex(1)
     screen("4_hungary")
 
-    manifest = {"version": __version__, "platform": app.platformName(), "kam_colors": {},
+    manifest = {"version": __version__, "version_label": version_label("en"),
+                "window_title": win.windowTitle(), "platform": app.platformName(), "kam_colors": {},
                 "result": {"sheet": state.sheet.name, "region_column": state.region_col,
                            "kam_column": state.kam_col, "scheme": state.scheme, "rows": r.total_rows,
                            "placed": r.matched_rows, "issues": sorted(i.kind.value for i in r.issues),

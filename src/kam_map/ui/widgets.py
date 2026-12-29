@@ -43,7 +43,7 @@ class Stepper(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(10)
         for i, key in enumerate(["step.file", "step.check", "step.map"]):
-            lab = QPushButton(f"{i + 1}  {tr(key, lang)}")
+            lab = QPushButton(f"{i + 1}  {tr(key, lang)}".replace("&", "&&"))  # "&" is a shortcut marker in Qt
             lab.setObjectName("step")
             lab.clicked.connect(lambda _=False, i=i: self.step_clicked.emit(i))
             self.labels.append(lab)

@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, settings
+from .. import settings, version_label
 from ..i18n import tr
 from ..reader import ReadError
 from ..state import AppState
@@ -41,7 +41,7 @@ class MainWindow(QMainWindow):
     # ---------------------------------------------------------------- layout
     def _build(self, page: int) -> None:
         lang = self.state.lang
-        self.setWindowTitle(f"{tr('app.name', lang)}  {__version__}")
+        self.setWindowTitle(f"{tr('app.name', lang)}  {version_label(lang)}")
         root = QWidget()
         root.setObjectName("root")
         lay = QVBoxLayout(root)
@@ -49,6 +49,9 @@ class MainWindow(QMainWindow):
         lay.setSpacing(14)
         head = QHBoxLayout()
         head.addWidget(label("🗺️  " + tr("app.name", lang), "h1"))
+        self.version_label = label(tr("app.version", lang, version=version_label(lang)), "muted")
+        self.version_label.setStyleSheet("font-size:12px; margin-left:10px; margin-top:8px;")
+        head.addWidget(self.version_label)
         head.addStretch()
         self.lang_box = QComboBox()
         self.lang_box.addItem("🇭🇺  Magyar", "hu")
@@ -77,6 +80,7 @@ class MainWindow(QMainWindow):
         self.check_page.back.connect(lambda: self.go(0))
         self.check_page.forward.connect(lambda: self.go(2))
         self.check_page.changed.connect(self.persist)
+        self.check_page.open_file.connect(self.open_file)
         self.check_page.changed.connect(lambda: self.stepper.set_active(self.stack.currentIndex(), self.reachable()))
         self.map_page.back.connect(lambda: self.go(1))
         self.map_page.changed.connect(self.persist)

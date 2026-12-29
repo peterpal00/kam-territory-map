@@ -184,6 +184,8 @@ class AppState:
             return None
         if link and link in assigned:
             return self.geo.area(link)
+        if self.settings.fill_mode != "neighbour":
+            return None  # official boundaries: an area that is not in the file stays grey
         suggestion = self.fill_suggestion(area, assigned)
         return suggestion[0] if suggestion else None
 
@@ -205,6 +207,8 @@ class AppState:
         return pool[0], assigned[pool[0].id], len(kams) > 1
 
     def unsure_fills(self) -> list[Area]:
+        if self.settings.fill_mode != "neighbour":
+            return []
         assigned = self.file_assignment()
         out = []
         for a in self.grey_areas():
@@ -213,6 +217,44 @@ class AppState:
             sug = self.fill_suggestion(a, assigned)
             if sug and sug[2]:
                 out.append(a)
+        return out
+
+    def set_fill_mode(self, mode: str) -> None:
+        self.settings.fill_mode = mode
+
+    def list_status(self) -> dict:
+        """How complete the file's list is compared with the official list of the chosen division.
+
+        ``outdated`` is True when a clear majority of the official areas is in the file but several are
+        missing: the typical sign of a list from before the 2004/2007 reforms (or before a future one).
+        """
+        total = len(self.national_areas())
+        missing = len(self.grey_areas())
+        in_file = total - missing
+        outdated = bool(self.result) and missing >= 5 and in_file >= 0.6 * total
+        return {"total": total, "in_file": in_file, "missing": missing, "outdated": outdated,
+                "scheme": self.scheme}
+
+    def updated_list(self) -> list[dict]:
+        """The file's list brought up to the official one, for 'Save an updated list'.
+
+        Every row of the file keeps its KAM; names become the official names; every official area that
+        is missing is added with the KAM of its neighbour and a note to check it. Opening the saved file
+        again gives a complete map with no grey areas and nothing to fix.
+        """
+        assigned = self.file_assignment()
+        out = []
+        for a in sorted(self.national_areas(), key=lambda a: (a.county, a.name)):
+            if a.id in assigned:
+                out.append({"area": a, "kam": assigned[a.id], "added": False})
+            else:
+                target = self.fill_target(a, assigned)
+                sug = self.fill_suggestion(a, assigned)
+                kam = assigned[target.id] if target else (sug[1] if sug else "")
+                out.append({"area": a, "kam": kam, "added": True})
+        for d in self.geo.districts:  # Budapest districts only as far as the file has them
+            if d.id in assigned:
+                out.append({"area": d, "kam": assigned[d.id], "added": False})
         return out
 
     def filled_areas(self) -> set[str]:

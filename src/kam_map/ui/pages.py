@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QInputDialog,
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QTabBar,
     QTableWidget,
@@ -31,6 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..export_list import write_updated_list
 from ..geodata import Area
 from ..i18n import tr
 from ..matching import Issue, IssueKind
@@ -112,6 +115,7 @@ class CheckPage(QWidget):
     back = Signal()
     forward = Signal()
     changed = Signal()
+    open_file = Signal(str)
 
     def __init__(self, state: AppState):
         super().__init__()
@@ -148,12 +152,39 @@ class CheckPage(QWidget):
         self.info_label = label("", "info", wrap=True)
         for w in (self.ok_label, self.warn_label, self.info_label):
             lv.addWidget(w)
+        # What to do with official areas that are not in the file (shown when there are any)
+        self.list_box = QFrame()
+        self.list_box.setObjectName("listbox")
+        self.list_box.setStyleSheet("QFrame#listbox { background:#FFF4E0; border-radius:10px; }")
+        bl = QVBoxLayout(self.list_box)
+        bl.setContentsMargins(14, 10, 14, 12)
+        bl.setSpacing(6)
+        self.list_title = label("", wrap=True)
+        self.list_title.setStyleSheet("color:#8A4B00; font-weight:800;")
+        self.list_text = label("", wrap=True)
+        self.list_text.setStyleSheet("color:#5A3A00;")
+        bl.addWidget(self.list_title)
+        bl.addWidget(self.list_text)
+        self.mode_official = QRadioButton(tr("check.mode.official", lang))
+        self.mode_neighbour = QRadioButton(tr("check.mode.neighbour", lang))
+        for rb in (self.mode_official, self.mode_neighbour):
+            rb.setStyleSheet("color:#1B1F24; font-weight:600;")
+            bl.addWidget(rb)
+        self.mode_official.toggled.connect(lambda on: on and self._mode("official"))
+        self.mode_neighbour.toggled.connect(lambda on: on and self._mode("neighbour"))
+        self.update_btn = QPushButton("⬇ " + tr("check.update_list", lang))
+        self.update_btn.clicked.connect(self._save_updated_list)
+        bl.addWidget(self.update_btn)
+        self.update_hint = label("", wrap=True)
+        self.update_hint.setStyleSheet("color:#5A3A00; font-size:13px;")
+        bl.addWidget(self.update_hint)
+        lv.addWidget(self.list_box)
         lv.addStretch()
         left_scroll = QScrollArea()
         left_scroll.setWidgetResizable(True)
         left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         left_scroll.setWidget(left)
-        left_scroll.setMinimumWidth(340)
+        self.left_scroll, self.left_card = left_scroll, left
         row.addWidget(left_scroll, 2)
 
         # ---------------- right: tabs with problems, grey areas, preview
@@ -182,7 +213,8 @@ class CheckPage(QWidget):
         grey = QWidget()
         gl = QVBoxLayout(grey)
         gl.setContentsMargins(0, 8, 0, 0)
-        gl.addWidget(label(tr("check.grey.help", lang), "muted", wrap=True))
+        self.grey_help = label("", "muted", wrap=True)
+        gl.addWidget(self.grey_help)
         self.grey_table = QTableWidget(0, 3)
         self.grey_table.setHorizontalHeaderLabels([tr(f"check.grey.{c}", lang) for c in
                                                    ("area", "county", "action")])
@@ -257,6 +289,12 @@ class CheckPage(QWidget):
         self._fill_grey()
         self._fill_preview()
         self._fill_summary()
+        self._fit_left()
+
+    def _fit_left(self) -> None:
+        """The left panel is always wide enough for its widest control (it only scrolls up and down)."""
+        bar = self.left_scroll.verticalScrollBar().sizeHint().width()
+        self.left_scroll.setMinimumWidth(self.left_card.minimumSizeHint().width() + bar + 6)
 
     def _scheme_name(self, key: str) -> str:
         sch = self.state.geo.schemes[key]
@@ -296,23 +334,53 @@ class CheckPage(QWidget):
         else:
             self.warn_label.hide()
         grey = s.grey_areas()
-        filled = s.filled_areas()
         unsure = s.unsure_fills()
+        self.info_label.hide()
+        st = s.list_status()
+        self.list_box.setVisible(bool(grey))
         if grey:
-            text = tr("check.summary.filled", lang, n=len(grey), filled=len(filled))
+            key = "check.list.outdated" if st["outdated"] else "check.list.missing"
+            self.list_title.setText("⚠  " + tr(key + ".title", lang))
+            self.list_text.setText(tr(key + ".text", lang, **st))
+            for rb, mode in ((self.mode_official, "official"), (self.mode_neighbour, "neighbour")):
+                rb.blockSignals(True)
+                rb.setChecked(s.settings.fill_mode == mode)
+                rb.blockSignals(False)
+            hint = tr("check.update_list.hint", lang, n=st["missing"])
             if unsure:
-                text += " " + tr("check.summary.unsure", lang, n=len(unsure))
-            self.info_label.setText(("⚠️  " if unsure else "ℹ️  ") + text)
-            self.info_label.setObjectName("warn" if unsure else "info")
-            self.info_label.style().unpolish(self.info_label)
-            self.info_label.style().polish(self.info_label)
-            self.info_label.show()
-        else:
-            self.info_label.hide()
+                hint += " " + tr("check.summary.unsure", lang, n=len(unsure))
+            self.update_hint.setText(hint)
         self.tabs.setTabText(0, tr("check.tab.problems", lang, n=len(open_issues)))
         self.tabs.setTabText(1, tr("check.tab.grey", lang, n=len(grey)))
         if not open_issues and unsure and self.tabs.currentIndex() == 0:
             self.tabs.setCurrentIndex(1)
+
+    def _mode(self, mode: str) -> None:
+        self.state.set_fill_mode(mode)
+        self._fill_grey()
+        self._fill_summary()
+        self._fit_left()
+        self.changed.emit()
+
+    def _save_updated_list(self) -> None:
+        s, lang = self.state, self.state.lang
+        name = f"{Path(s.book.path).stem} - {tr('updated.suffix', lang)}.xlsx"
+        start = Path(s.settings.last_dir or default_folder()) / name
+        path, _ = QFileDialog.getSaveFileName(self, tr("check.update_list", lang), str(start), "Excel (*.xlsx)")
+        if not path:
+            return
+        p = Path(path)
+        if p.suffix.lower() != ".xlsx":
+            p = p.with_suffix(".xlsx")
+        write_updated_list(s, p)
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("saved.title", lang))
+        box.setText(tr("updated.saved", lang) + "\n\n" + str(p))
+        open_btn = box.addButton(tr("updated.open_now", lang), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr("btn.ok", lang), QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        if box.clickedButton() is open_btn:
+            self.open_file.emit(str(p))
 
     def _issue_options(self, issue: Issue) -> list[tuple[str, tuple]]:
         s, lang = self.state, self.state.lang
@@ -393,6 +461,7 @@ class CheckPage(QWidget):
 
     def _fill_grey(self) -> None:
         s, lang = self.state, self.state.lang
+        self.grey_help.setText(tr("check.grey.help." + s.settings.fill_mode, lang))
         grey = s.grey_areas()
         unsure = {a.id for a in s.unsure_fills()}
         assigned = s.file_assignment()
@@ -406,11 +475,14 @@ class CheckPage(QWidget):
             t.setItem(r, 1, QTableWidgetItem(a.county))
             box = QComboBox()
             sug = s.fill_suggestion(a, assigned)
-            if sug:
+            if s.settings.fill_mode == "neighbour" and sug:
                 box.addItem(tr("check.grey.auto", lang, name=sug[0].name, kam=sug[1]), None)
+            else:
+                box.addItem(tr("check.grey.official", lang), None)
             for n in s.link_choices(a):
                 box.addItem(tr("check.grey.follow", lang, name=n.name, kam=assigned.get(n.id, "")), n.id)
-            box.addItem(tr("check.grey.leave", lang), LEAVE_GREY)
+            if s.settings.fill_mode == "neighbour":
+                box.addItem(tr("check.grey.leave", lang), LEAVE_GREY)
             current = s.settings.area_links.get(a.id)
             box.setCurrentIndex(max(0, box.findData(current)) if current is not None else 0)
             box.activated.connect(lambda i, a=a, box=box: self._link(a, box))

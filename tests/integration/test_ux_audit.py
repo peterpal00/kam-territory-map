@@ -354,3 +354,35 @@ def test_dropdown_texts_fit(qtbot, geo, example_file, lang):
             if need > box.width():
                 problems.append(f"{name}: {box.currentText()!r} needs {need}px, has {box.width()}px")
     assert problems == [], "; ".join(sorted(set(problems))[:10])
+
+
+def test_nothing_is_cut_off_at_the_sides(qtbot, geo, example_file, lang):
+    """Inside scrolling panels, controls may scroll up and down but never stick out at the sides."""
+    win = make_window(qtbot, geo, lang, example_file)
+    problems = []
+    for name, widget in surfaces(win, qtbot):
+        if widget is not win:
+            continue
+        for area in win.findChildren(QWidget):
+            if not area.inherits("QScrollArea") or not area.isVisible() or area.widget() is None:
+                continue
+            view_w = area.viewport().width()
+            for w in area.widget().findChildren(QWidget):
+                if not w.isVisible() or not isinstance(w, (QAbstractButton, QComboBox, QLabel)):
+                    continue
+                right = w.mapTo(area.viewport(), w.rect().topRight()).x()
+                if right > view_w + 1:
+                    problems.append(f"{name}: {type(w).__name__} {getattr(w, 'text', lambda: '')()!r} "
+                                    f"ends at {right}px, panel is {view_w}px")
+    assert problems == [], "; ".join(sorted(set(problems))[:10])
+
+
+def test_button_texts_show_every_character(qtbot, geo, example_file, lang):
+    """Qt treats a single '&' in a button text as a keyboard-shortcut marker and hides it ("Map _save")."""
+    win = make_window(qtbot, geo, lang, example_file)
+    problems = []
+    for name, widget in surfaces(win, qtbot):
+        for b in widget.findChildren(QAbstractButton):
+            if re.search(r"(?<!&)&(?!&)", b.text().replace("&&", "")):
+                problems.append(f"{name}: {b.text()!r}")
+    assert problems == []

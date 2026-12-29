@@ -10,7 +10,23 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    # One version label for the whole run, so the build and the end-to-end check agree.
+    runs-on: ubuntu-latest
+    outputs:
+      date: ${{ steps.v.outputs.date }}
+      label: ${{ steps.v.outputs.label }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          date=$(date -u +%F)
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+          echo "label=$version (build ${{ github.run_number }}, $date)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -32,6 +48,9 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
+      - name: Put the version into the program
+        shell: bash
+        run: uv run --no-project python tools/write_build_info.py --build "${{ github.run_number }}" --commit "${{ github.sha }}" --date "${{ needs.version.outputs.date }}"
       - name: Build
         shell: bash
         run: make build
@@ -60,10 +79,10 @@ jobs:
     # the file is marked as downloaded from the internet, the real window opens on the
     # runner's desktop, the example Excel is loaded, both maps are saved, and
     # tests/e2e/verify.py checks every area's colour on the saved pictures.
-    needs: build
+    needs: [version, build]
     # Each platform is tested as soon as builds are done, even if another platform's build failed
     # (for example when GitHub has no Apple Silicon runner free); a missing program fails its own job.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     name: End-to-end (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -126,6 +145,8 @@ jobs:
           echo "E2E_OUT=$out" >> "$GITHUB_ENV"
       - name: Check the saved maps
         shell: bash
+        env:
+          KAM_EXPECTED_VERSION: ${{ needs.version.outputs.label }}
         run: uv run --no-project --with pillow python tests/e2e/verify.py "$E2E_OUT"
       - name: Keep the pictures for people to look at
         if: always()

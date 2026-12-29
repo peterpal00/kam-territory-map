@@ -90,6 +90,11 @@ class _HandCursor:
 
         class Filter(QObject):
             def eventFilter(self, obj, event):  # noqa: N802 - Qt API
+                if event.type() == QEvent.Type.Polish and obj.isWidgetType() and obj.inherits("QComboBox"):
+                    # a long item must never make a drop-down wider than its column (it would be cut off)
+                    if obj.sizeAdjustPolicy() == obj.SizeAdjustPolicy.AdjustToContentsOnFirstShow:
+                        obj.setSizeAdjustPolicy(obj.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+                        obj.setMinimumContentsLength(12)
                 if event.type() in (QEvent.Type.Polish, QEvent.Type.Show) and obj.isWidgetType():
                     if obj.inherits("QAbstractButton") or obj.inherits("QComboBox") or obj.inherits("QTabBar"):
                         if not obj.testAttribute(Qt.WidgetAttribute.WA_SetCursor):

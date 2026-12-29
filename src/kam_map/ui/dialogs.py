@@ -191,6 +191,11 @@ class HelpDialog(QDialog):
         text.setOpenExternalLinks(True)
         text.setStyleSheet("font-size:15px; line-height:150%;")
         lay.addWidget(text)
+        from .. import version_label
+
+        ver = QLabel(tr("app.version", lang, version=version_label(lang)))
+        ver.setObjectName("muted")
+        lay.addWidget(ver)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText(tr("btn.ok", lang))
         buttons.accepted.connect(self.accept)

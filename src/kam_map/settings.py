@@ -54,7 +54,8 @@ class Settings:
     display_names: dict[str, str] = field(default_factory=dict)  # KAM -> name shown in the legend
     legend_texts: dict[str, str] = field(default_factory=dict)  # "<map>|<KAM>" -> custom legend line
     aliases: dict[str, str] = field(default_factory=dict)  # value in file -> area id
-    area_links: dict[str, str] = field(default_factory=dict)  # grey area id -> area id it follows
+    area_links: dict[str, str] = field(default_factory=dict)  # grey area id -> area id it follows ("" = grey)
+    fill_mode: str = "official"  # official: missing areas stay grey | neighbour: filled from a neighbour
     budapest: MapStyle = field(default_factory=lambda: MapStyle(show_labels=True))
     hungary: MapStyle = field(default_factory=lambda: MapStyle(show_labels=False))
     export_format: str = "png"
@@ -109,6 +110,8 @@ def from_dict(d: dict) -> Settings:
         s.language = "hu"
     if s.scheme not in ("auto", "kisterseg", "jaras"):
         s.scheme = "auto"
+    if s.fill_mode not in ("official", "neighbour"):
+        s.fill_mode = "official"
     if s.export_format not in ("png", "jpg", "pdf", "svg"):
         s.export_format = "png"
     if s.export_scale not in (1, 2, 3):

@@ -1,4 +1,4 @@
-"""Areas missing from the file are filled from their neighbour, never left as surprising grey holes.
+"""Areas missing from the file: official mode (grey) or neighbour mode (filled), and the updated list.
 
 Besides the concrete case (the region list real data providers use, which lacks the
 areas created in 2004 and 2007), these tests check the rule as a property on every
@@ -27,8 +27,8 @@ def kam_by_county(area) -> str:
     return f"KAM-{sum(map(ord, area.county)) % 4}"
 
 
-def state_for(geo, rows) -> AppState:
-    s = AppState(Settings(), geo)
+def state_for(geo, rows, mode="neighbour") -> AppState:
+    s = AppState(Settings(fill_mode=mode), geo)
     s.result = match_rows(geo, [Row(i + 2, r, k) for i, (r, k) in enumerate(rows)], "kisterseg")
     return s
 
@@ -103,3 +103,63 @@ def test_filled_areas_are_marked_only_in_the_preview(geo, areas):
     assert s.spec("hungary", preview=False).filled == set()
     s.set_override(gyulai.id, "Somebody")  # a hand change replaces the "filled" marker
     assert s.spec("hungary").filled == set()
+
+
+def test_official_mode_is_the_default_and_keeps_missing_areas_grey(geo, areas):
+    rows = [(a.name, kam_by_county(a)) for a in areas if a.name.replace("–", "-") not in NEWER_AREAS]
+    s = state_for(geo, rows, mode="official")
+    assert Settings().fill_mode == "official"
+    assert len([a for a in areas if a.id not in s.assignment()]) == 25
+    assert s.unsure_fills() == [] and s.filled_areas() == set()
+    st = s.list_status()
+    assert st == {"total": 174, "in_file": 149, "missing": 25, "outdated": True, "scheme": "kisterseg"}
+    s.set_fill_mode("neighbour")
+    assert all(a.id in s.assignment() for a in areas)
+
+
+def test_a_chosen_neighbour_works_in_both_modes(geo, areas):
+    rows = [(a.name, kam_by_county(a)) for a in areas if a.name != "Gyulai"]
+    gyulai = next(a for a in areas if a.name == "Gyulai")
+    for mode in ("official", "neighbour"):
+        s = state_for(geo, rows, mode=mode)
+        n = s.link_choices(gyulai)[0]
+        s.link_area(gyulai.id, n.id)
+        assert s.assignment()[gyulai.id] == s.file_assignment()[n.id]
+
+
+@pytest.mark.parametrize("missing, outdated", [(0, False), (3, False), (5, True), (60, True), (80, False)])
+def test_outdated_detection(geo, areas, missing, outdated):
+    rng = random.Random(missing)
+    gone = set(rng.sample([a.id for a in areas], missing))
+    s = state_for(geo, [(a.name, "A") for a in areas if a.id not in gone], mode="official")
+    assert s.list_status()["outdated"] is outdated
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_updated_list_round_trip(tmp_path, geo, areas, seed):
+    """Saving the updated list and opening it again gives a complete map with nothing to fix."""
+    from kam_map.export_list import write_updated_list
+    from tests.conftest import write_table  # noqa: F401  (keeps the helper import path checked)
+
+    rng = random.Random(seed)
+    kams = {a.id: rng.choice(["Anna", "Bence", "Csilla"]) for a in areas}
+    gone = set(rng.sample([a.id for a in areas], 25))
+    rows = [(a.name.lower().replace("i", "i"), kams[a.id]) for a in areas if a.id not in gone]
+    rows += [(f"Budapest {r}-i", "Anna") for r in ("I", "II", "XI")]
+    s = state_for(geo, rows, mode="official")
+    s.region_col, s.kam_col = "Small Region", "KAM"
+    path = write_updated_list(s, tmp_path / "updated.xlsx")
+
+    s2 = AppState(Settings(), geo)
+    s2.load_file(path)
+    assert (s2.region_col, s2.kam_col, s2.scheme) == ("Small Region", "KAM", "kisterseg")
+    assert s2.result.issues == []
+    assert s2.grey_areas() == [] and s2.list_status()["outdated"] is False
+    new = s2.file_assignment()
+    for a in areas:
+        if a.id in gone:
+            sug = s.fill_suggestion(a)
+            assert new[a.id] == (sug[1] if sug else ""), a.name
+        else:
+            assert new[a.id] == kams[a.id], a.name
+    assert new["bp:11"] == "Anna" and "bp:12" not in new  # districts without a KAM stay empty

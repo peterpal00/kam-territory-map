@@ -1,6 +1,6 @@
 [project]
 name = "kam-territory-map"
-version = "1.0.0"
+version = "1.1.0"
 description = "Turn an Excel list of regions and KAMs into colourful territory maps of Budapest and Hungary."
 readme = "README.md"
 license = "MIT"
