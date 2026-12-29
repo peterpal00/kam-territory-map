@@ -8,6 +8,7 @@ Usage:  uv run python tools/make_example.py
 
 from __future__ import annotations
 
+import json
 import random
 import unicodedata
 from pathlib import Path
@@ -19,6 +20,7 @@ from kam_map.names import ROMAN
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "examples" / "example_territories.xlsx"
+EXPECTED = ROOT / "tests" / "e2e" / "example_expected.json"
 
 KAMS = ["Anna", "Bence", "Csilla", "Dávid"]
 BUDAPEST = {  # district -> KAM (invented split)
@@ -49,13 +51,17 @@ def main() -> None:
     rng = random.Random(42)
     geo = load()
     rows = []
+    expected: dict[str, str | None] = {}
     for a in geo.schemes["kisterseg"].areas:
         if a.name in LEFT_OUT:
+            expected[a.id] = None  # not in the file: must stay grey
             continue
         rows.append((ascii_name(a.name), kam_for(*a.label)))
+        expected[a.id] = kam_for(*a.label)
     for kam, ds in BUDAPEST.items():
         for d in ds:
             rows.append((f"Budapest {ROMAN[d - 1]}-i", kam))
+            expected[f"bp:{d}"] = kam
     rows.sort()
     # Typical mistakes
     rows.insert(40, ("Budapest XXIV-i", "Csilla"))  # no such district
@@ -73,7 +79,15 @@ def main() -> None:
         pd.DataFrame(data).to_excel(xw, sheet_name="Small regions", index=False)
         pd.DataFrame({"KAM": KAMS, "Regions": [sum(1 for _, k in rows if k == n) for n in KAMS]}).to_excel(
             xw, sheet_name="Summary", index=False)
-    print(f"wrote {OUT} ({len(rows)} rows)")
+    EXPECTED.parent.mkdir(parents=True, exist_ok=True)
+    EXPECTED.write_text(json.dumps({
+        "_comment": "What the maps must show for examples/example_territories.xlsx. Written by tools/make_example.py "
+                    "from the same rules that wrote the file, independently of the app's matching code.",
+        "sheet": "Small regions", "region_column": "Small Region", "kam_column": "KAM", "scheme": "kisterseg",
+        "issues": sorted(["no_such_district", "unknown_region", "empty_kam", "summary_row"]),
+        "areas": expected,
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"wrote {OUT} ({len(rows)} rows) and {EXPECTED}")
 
 
 if __name__ == "__main__":

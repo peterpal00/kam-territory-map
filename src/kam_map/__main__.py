@@ -17,6 +17,11 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv if argv is None else argv
     if "--self-test" in argv:
         return self_test(argv[argv.index("--self-test") + 1:])
+    if "--e2e" in argv:
+        from .e2e import run
+
+        rest = argv[argv.index("--e2e") + 1:]
+        return run(rest[0], rest[1])
     app = QApplication(argv)
     app.setApplicationName(settings.APP_NAME)
     icon_file = resources.files("kam_map").joinpath("data/icon.png")
