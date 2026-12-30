@@ -1,0 +1,435 @@
+{
+ "jobs": [
+  {
+   "name": "tests / Tests (macos-15-intel)",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Qt system libraries (Linux)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Install",
+     "conclusion": "success"
+    },
+    {
+     "name": "Lint",
+     "conclusion": "success"
+    },
+    {
+     "name": "Unit tests",
+     "conclusion": "success"
+    },
+    {
+     "name": "Integration tests",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "tests / Tests (ubuntu-latest)",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Qt system libraries (Linux)",
+     "conclusion": "success"
+    },
+    {
+     "name": "Install",
+     "conclusion": "success"
+    },
+    {
+     "name": "Lint",
+     "conclusion": "success"
+    },
+    {
+     "name": "Unit tests",
+     "conclusion": "success"
+    },
+    {
+     "name": "Integration tests",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "tests / Tests (windows-latest)",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Qt system libraries (Linux)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Install",
+     "conclusion": "success"
+    },
+    {
+     "name": "Lint",
+     "conclusion": "success"
+    },
+    {
+     "name": "Unit tests",
+     "conclusion": "success"
+    },
+    {
+     "name": "Integration tests",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "package / version",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run version=$(grep -m1 '^version' pyproject.toml | cut -d'\"' -f2)",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "package / Build (macOS Intel)",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Put the version into the program",
+     "conclusion": "success"
+    },
+    {
+     "name": "Build",
+     "conclusion": "success"
+    },
+    {
+     "name": "Self-test the packaged program (Windows)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Self-test the packaged program (macOS)",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/upload-artifact@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "package / Build (Windows)",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Put the version into the program",
+     "conclusion": "success"
+    },
+    {
+     "name": "Build",
+     "conclusion": "success"
+    },
+    {
+     "name": "Self-test the packaged program (Windows)",
+     "conclusion": "success"
+    },
+    {
+     "name": "Self-test the packaged program (macOS)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Run actions/upload-artifact@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "package / Build (macOS Apple Silicon)",
+   "conclusion": "cancelled",
+   "steps": []
+  },
+  {
+   "name": "package / End-to-end (macOS Intel)",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/download-artifact@v8",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run the downloaded program (Windows)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Run the downloaded program (macOS)",
+     "conclusion": "success"
+    },
+    {
+     "name": "Check the saved maps",
+     "conclusion": "success"
+    },
+    {
+     "name": "Keep the pictures for people to look at",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "package / End-to-end (Windows)",
+   "conclusion": "success",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/download-artifact@v8",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run the downloaded program (Windows)",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run the downloaded program (macOS)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Check the saved maps",
+     "conclusion": "success"
+    },
+    {
+     "name": "Keep the pictures for people to look at",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "name": "package / End-to-end (macOS Apple Silicon)",
+   "conclusion": "failure",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/download-artifact@v8",
+     "conclusion": "failure"
+    },
+    {
+     "name": "Run the downloaded program (Windows)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Run the downloaded program (macOS)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Check the saved maps",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Keep the pictures for people to look at",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run astral-sh/setup-uv@v10.4.2",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  }
+ ]
+}
