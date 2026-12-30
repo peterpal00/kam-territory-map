@@ -140,7 +140,9 @@ matching code. Run it again whenever the example changes.
   ruleset too, or PRs can never be merged.
 * GitHub's macOS (especially Apple Silicon) runners are sometimes not available; the job is then
   cancelled after ~15 minutes with "not acquired" and no steps. This is a GitHub-wide capacity problem,
-  not a code failure. `retry.yml` repeats such runs by itself (up to 5 times). To do it by hand:
+  not a code failure. The end-to-end job of that platform then has nothing to test and fails with
+  "There is no program to test": that is only a consequence and does not count as a real failure.
+  `retry.yml` repeats such runs by itself (up to 5 times). To do it by hand:
   `gh run rerun <id> --failed`. If the retries are used up, check `gh run view <id>`, then rerun again.
   For that reason the Apple Silicon build and end-to-end test are **not** required to merge a PR
   (they still run). A release is only published when all three programs passed, so a missing

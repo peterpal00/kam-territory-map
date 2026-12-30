@@ -76,3 +76,51 @@ def test_workflow_matches_the_release_workflow():
     assert "actions: write" in retry
     assert "gh run rerun" in retry and "--failed" in retry
     assert "tools/retry_decision.py" in retry
+
+
+# ---------------------------------------------------------------------------------------------------
+# The real run of PR #3: the Apple Silicon build was never given a machine, so its end-to-end job had
+# nothing to test and failed ("Artifact not found"). That second failure is only a consequence.
+
+def real_run():
+    data = json.loads((ROOT / "tests" / "unit" / "fixtures" / "run_no_apple_silicon_machine.json")
+                      .read_text(encoding="utf-8"))
+    return data["jobs"]
+
+
+def test_the_real_run_is_retried():
+    retry, why = retry_decision.decide(real_run())
+    assert retry, why
+    assert "Build (macOS Apple Silicon)" in why
+
+
+def test_consequence_failure_is_not_a_real_failure():
+    jobs = [job("package / Build (macOS Apple Silicon)", "cancelled", steps=()),
+            job("package / End-to-end (macOS Apple Silicon)", "failure")]
+    assert retry_decision.decide(jobs)[0]
+
+
+def test_the_same_failure_with_a_good_build_is_real():
+    """If the program WAS built and its end-to-end test failed, a person must look."""
+    jobs = [job("package / Build (macOS Apple Silicon)", "success"),
+            job("package / End-to-end (macOS Apple Silicon)", "failure")]
+    retry, why = retry_decision.decide(jobs)
+    assert not retry and "End-to-end (macOS Apple Silicon)" in why
+
+
+def test_another_platform_failing_is_still_real():
+    """A missing Apple Silicon machine must not hide a genuine Windows failure."""
+    jobs = [job("package / Build (macOS Apple Silicon)", "cancelled", steps=()),
+            job("package / End-to-end (macOS Apple Silicon)", "failure"),
+            job("package / End-to-end (Windows)", "failure")]
+    retry, why = retry_decision.decide(jobs)
+    assert not retry and "(Windows)" in why
+
+
+def test_every_failed_end_to_end_job_has_a_clear_message_when_its_program_is_missing():
+    """A missing program must say so in plain words instead of 'Artifact not found'."""
+    package = (ROOT / ".github" / "workflows" / "package.yml").read_text(encoding="utf-8")
+    e2e = package[package.index("  e2e:"):]
+    assert "id: download" in e2e and "continue-on-error: true" in e2e
+    assert "steps.download.outcome == 'failure'" in e2e
+    assert "no program to test" in e2e

@@ -103,9 +103,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/download-artifact@v8
+        id: download
+        continue-on-error: true
         with:
           name: ${{ matrix.file }}
           path: download
+      - name: Stop with a clear message if there is no program
+        if: steps.download.outcome == 'failure'
+        run: |
+          echo "::error::There is no program to test: the build of ${{ matrix.label }} did not produce ${{ matrix.file }} (usually GitHub had no free machine for it). Run the failed jobs again."
+          exit 1
       - name: Run the downloaded program (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
