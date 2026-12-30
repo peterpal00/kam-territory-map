@@ -132,13 +132,16 @@ matching code. Run it again whenever the example changes.
 |---|---|---|
 | `pr.yml` | pull requests to `main` (required to merge) | `ci.yml` + `package.yml`, nothing published |
 | `release.yml` | merge to `main` (not for docs-only changes) | `ci.yml` + `package.yml`, publish a release, check the README download links |
+| `retry.yml` | after a failed `release.yml` run on `main` | if the only failures are jobs GitHub never gave a machine (cancelled, no steps), waits 5 minutes and runs `gh run rerun --failed`, up to 5 attempts; a real failure is never repeated (`tools/retry_decision.py`) |
 | `ci.yml` | reusable | ruff, unit, integration tests on Linux, Windows, macOS Intel |
 | `package.yml` | reusable | version label, PyInstaller builds (Windows, macOS Apple Silicon on `macos-26`, macOS Intel on `macos-15-intel`), `--self-test`, end-to-end test of each finished program marked as downloaded, Gatekeeper must refuse it |
 
 * Required check names are set in the "Protect main" ruleset. If you rename a job, update the
   ruleset too, or PRs can never be merged.
 * GitHub's macOS (especially Apple Silicon) runners are sometimes not available; the job is then
-  cancelled with "not acquired". Re-run it (`gh run rerun <id> --failed`); it is not a code failure.
+  cancelled after ~15 minutes with "not acquired" and no steps. This is a GitHub-wide capacity problem,
+  not a code failure. `retry.yml` repeats such runs by itself (up to 5 times). To do it by hand:
+  `gh run rerun <id> --failed`. If the retries are used up, check `gh run view <id>`, then rerun again.
   For that reason the Apple Silicon build and end-to-end test are **not** required to merge a PR
   (they still run). A release is only published when all three programs passed, so a missing
   Apple Silicon runner delays a release but never ships an untested program.
